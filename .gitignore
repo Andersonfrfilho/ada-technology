@@ -15,3 +15,6 @@ coverage/
 
 # Runtime WASM do onnxruntime-web, copiado de node_modules pelo script copy:ort
 apps/frontend-panel/public/ort/
+
+# Dados comerciais e de clientes: ficam só na máquina
+projetos-fechados/
