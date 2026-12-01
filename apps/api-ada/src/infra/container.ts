@@ -52,6 +52,7 @@ import { environment } from '@/infra/config/environment';
 import { database } from '@/infra/database/client';
 import { createConfiguredEmailDriver } from '@/infra/email/emailDriver';
 import { RedisRelay } from '@/infra/realtime/RedisRelay';
+import { accessTokenKeys } from '@/modules/agent/accessToken';
 import { ACCESS_TOKEN_AUDIENCE, ACCESS_TOKEN_ISSUER } from '@/modules/agent/agent.constant';
 import { AuthenticateAgentUseCase } from '@/modules/agent/authenticateAgent.use-case';
 import { DrizzleAgentRepository } from '@/modules/agent/DrizzleAgentRepository';
@@ -361,7 +362,11 @@ export const userModule = await createUserModule({
   config: {
     tenancy: { mode: 'single', defaultCompanyId: environment.ADA_COMPANY_ID },
     accessToken: {
-      secret: environment.PANEL_JWT_SECRET,
+      ...(accessTokenKeys.legacySecret ? { secret: accessTokenKeys.legacySecret } : {}),
+      ...(accessTokenKeys.signingKey ? { signingKey: accessTokenKeys.signingKey } : {}),
+      ...(accessTokenKeys.verificationKeys.length > 0
+        ? { verificationKeys: accessTokenKeys.verificationKeys }
+        : {}),
       expiresInSeconds: environment.PANEL_ACCESS_TOKEN_TTL_MINUTES * 60,
       issuer: ACCESS_TOKEN_ISSUER,
       audience: ACCESS_TOKEN_AUDIENCE,
