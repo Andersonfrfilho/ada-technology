@@ -1,5 +1,5 @@
 # Contexto de build e a RAIZ do monorepo.
-FROM oven/bun:1.3.14-slim AS build
+FROM oven/bun:1.4.4-slim AS build
 
 WORKDIR /repo
 

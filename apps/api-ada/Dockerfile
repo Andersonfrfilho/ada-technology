@@ -1,9 +1,9 @@
 # Contexto de build e a RAIZ do monorepo, nao esta pasta: o `bun.lock` e os package.json dos outros
 # workspaces precisam entrar para o install ser reprodutivel.
 #
-# Imagem pinada na mesma versao do Bun local (1.3.14) — "latest" faz o runtime mudar sozinho entre
+# Imagem pinada na mesma versao do Bun local (1.4.4) — "latest" faz o runtime mudar sozinho entre
 # dois deploys do mesmo commit, e o bug aparece so em producao.
-FROM oven/bun:1.3.14-slim
+FROM oven/bun:1.4.4-slim
 
 WORKDIR /repo
 
