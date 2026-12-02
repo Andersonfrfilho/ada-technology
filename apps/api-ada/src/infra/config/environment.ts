@@ -40,6 +40,14 @@ export const environmentSchema = z
     WIDGET_ALLOWED_ORIGINS: commaSeparatedList,
 
     PANEL_JWT_SECRET: z.string().min(32),
+    // Chave assimetrica do access token (Ed25519 ou ML-DSA), passos em `modules/agent/tokenKeys.ts`.
+    // Ausentes, o token segue em HS256 com `PANEL_JWT_SECRET`.
+    TOKEN_SIGNING_PRIVATE_KEY: z.string().optional(),
+    TOKEN_SIGNING_KEY_ID: z.string().optional(),
+    TOKEN_SIGNING_ALGORITHM: z.string().optional(),
+    TOKEN_VERIFICATION_PUBLIC_KEY: z.string().optional(),
+    TOKEN_VERIFICATION_KEY_ID: z.string().optional(),
+    TOKEN_ACCEPT_LEGACY_HS256: z.string().optional(),
     PANEL_ACCESS_TOKEN_TTL_MINUTES: z.coerce.number().int().positive().max(15),
     // Template da URL de redefinicao de senha enviada por e-mail. Precisa conter o literal
     // `{token}` — o `user-module` substitui antes de disparar o hook `onPasswordResetRequested`.

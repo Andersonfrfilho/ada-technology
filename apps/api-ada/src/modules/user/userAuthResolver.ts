@@ -6,7 +6,7 @@
  * strictly prohibited without prior written permission from Ada Technology.
  */
 
-import type { AuthContext, AuthContextResolverPort } from '@adatechnology/module-http';
+import type { AuthContext, AuthContextResolverPort } from '@adatechnology/module-http-user';
 
 import { environment } from '@/infra/config/environment';
 import { userModule } from '@/infra/container';

@@ -6,7 +6,7 @@
  * strictly prohibited without prior written permission from Ada Technology.
  */
 
-import { ROUTE_SCOPE, type ModuleRoute, type ModuleRouteTable } from '@adatechnology/module-http';
+import { ROUTE_SCOPE, type ModuleRoute, type ModuleRouteTable } from '@adatechnology/module-http-user';
 
 import { RATE_LIMIT } from '@/infra/http/rateLimit.constant';
 import { AUTH_REQUIREMENT, HTTP_METHOD, type HttpMethod, type Route } from '@/infra/http/router';
