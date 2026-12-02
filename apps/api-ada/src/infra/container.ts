@@ -44,6 +44,7 @@ import { createBullMqQueue } from '@adatechnology/notification-module/queue/bull
 import { Queue, Worker } from 'bullmq';
 
 import { redis } from '@/infra/cache/redisClient';
+import { buildInfraSchedulesTask } from '@/infra/scheduler/infraSchedules';
 import { RedisCache } from '@/infra/cache/RedisCache';
 import { RedisNonceStore } from '@/infra/cache/RedisNonceStore';
 import { createGroqTranscriber, GROQ_BASE_URL } from '@adatechnology/audio-transcription-provider';
@@ -119,6 +120,11 @@ import { DrizzleTranscriptRepository } from '@/modules/shared/DrizzleTranscriptR
 import { SimulateInboundMessageUseCase } from '@/modules/simulation/simulateInboundMessage.use-case';
 import { WhatsAppInboundSimulator } from '@/modules/simulation/WhatsAppInboundSimulator';
 import { RedisUserRefreshTokenStore } from '@/modules/user/RedisUserRefreshTokenStore';
+import type { InfraGatewayProviderLogger } from '@adatechnology/infra-contracts';
+import { createInfraModule } from '@adatechnology/infra-module';
+import { VerifyAgentPasswordUseCase } from '@/modules/agent/verifyAgentPassword.use-case';
+import { RedisFailureCounter } from '@/modules/infra/RedisFailureCounter';
+import { buildInfraRateLimiter } from '@/modules/infra/buildInfraRateLimiter';
 import { logger } from '@/shared/logger';
 
 // Estado inicial de sessao nova. O modulo nao conhece a maquina de estados do produto.
@@ -128,6 +134,7 @@ const CATALOG_SOURCE = 'modules.catalog';
 const SCHEDULING_SOURCE = 'modules.scheduling';
 const USER_SOURCE = 'modules.user';
 const NOTIFICATION_SOURCE = 'modules.notification';
+const WHATSAPP_SOURCE = 'modules.channel.whatsapp';
 
 /** O modulo loga por assinatura propria; a mascara e o nivel continuam sendo os da Ada. */
 const catalogLogger: CatalogLoggerPort = {
@@ -220,6 +227,27 @@ export const metaWhatsApp = createMetaWhatsAppModule({
         return whatsappMessageHandlers;
       },
     }),
+    /**
+     * A Meta recusou um envio que o modulo tentou fazer reagindo a este webhook, e a recusa e
+     * deterministica: token sem escopo, conta barrada de mandar para o pais, payload invalido.
+     *
+     * Chega como hook, e nao como excecao, porque excecao aqui viraria resposta nao-2xx e a Meta
+     * reentregaria o evento — numa recusa destas a reentrega falha identica, e webhook que falha
+     * com frequencia a Meta desativa, derrubando o canal inteiro. A mensagem do cliente ja esta
+     * gravada: o que se perdeu foi a resposta a ela, e sem este log ninguem fica sabendo na hora.
+     */
+    onInboundEffectRejected: (details) => {
+      logger.error({
+        message: 'Meta recusou a resposta ao cliente',
+        source: WHATSAPP_SOURCE,
+        meta: {
+          companyId: details.companyId,
+          kind: details.kind,
+          whatsappNumber: details.whatsappNumber,
+          code: details.code,
+        },
+      });
+    },
     // Vitrine que nao saiu deixa o cliente sem resposta num no automatico, e o modulo segue a
     // conversa de proposito. Quem tem de gritar e o host.
     onFlowProductListError: (error, details) => {
@@ -325,8 +353,52 @@ export const postWidgetAudio = new PostWidgetAudioUseCase({
 });
 
 export const recordAuditLog = new RecordAuditLogUseCase();
+
+const INFRA_SOURCE = 'modules.infra';
+
+/** Só ids, códigos e contagens chegam aqui; o logger da Ada ainda redige o que for sensível. */
+export const infraLogger: InfraGatewayProviderLogger = {
+  info: (message, meta) => logger.info({ message, source: INFRA_SOURCE, meta: { ...meta } }),
+  error: (message, meta) => logger.error({ message, source: INFRA_SOURCE, meta: { ...meta } }),
+  warn: (message, meta) => logger.warn({ message, source: INFRA_SOURCE, meta: { ...meta } }),
+};
+
 export const agentRepository = new DrizzleAgentRepository();
 export const refreshTokens = new RedisRefreshTokenStore();
+
+/**
+ * Infraestrutura de nuvem: o módulo é do SDK (`@adatechnology/infra-module`) e o produto entrega as
+ * portas — conexão, cache, auditoria e conferência de senha do administrador. Vem depois do
+ * `agentRepository` porque a conferência de senha precisa dele.
+ */
+export const infraModule = createInfraModule({
+  db: database as never,
+  config: {
+    env: environment.ENV,
+    environmentToken: environment.RAILWAY_API_TOKEN,
+    workspaceId: environment.RAILWAY_WORKSPACE_ID,
+    environmentId: environment.RAILWAY_ENVIRONMENT_ID,
+    encryptionKeyBase64: environment.INFRA_SECRET_ENCRYPTION_KEY,
+    managedPattern: environment.RAILWAY_MANAGED_ENVIRONMENT_PATTERN,
+    databaseWaitSeconds: environment.RAILWAY_DATABASE_WAIT_SECONDS,
+  },
+  providers: {
+    cache: new RedisCache(),
+    audit: recordAuditLog,
+    passwordVerifier: new VerifyAgentPasswordUseCase({
+      agents: agentRepository,
+      failureCounter: new RedisFailureCounter(),
+      refreshTokens,
+    }),
+    logger: infraLogger,
+    findAgentName: async (agentId) => (await agentRepository.findById(agentId))?.name,
+    rateLimiter: buildInfraRateLimiter(),
+    sleep: (milliseconds) => Bun.sleep(milliseconds),
+  },
+});
+
+export const infraSchedules = buildInfraSchedulesTask(infraModule.useCases.runInfraSchedules);
+export const recoverInterruptedInfraOperations = infraModule.useCases.recoverInterruptedOperations;
 
 export const authenticateAgent = new AuthenticateAgentUseCase({
   agents: agentRepository,
