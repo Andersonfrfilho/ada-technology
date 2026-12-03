@@ -127,6 +127,11 @@ export const HTML_NAMED_ENTITIES: Readonly<Record<string, string>> = {
   quot: '"',
   apos: "'",
   nbsp: ' ',
+  middot: '·',
+  copy: '©',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
 };
 
 /** Texto do aviso de pedido de atendimento (`customerHandoffPayload.ts`). */

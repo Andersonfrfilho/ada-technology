@@ -62,6 +62,8 @@ export type RequestHandoffParams = {
   readonly whatsappNumber: string;
   readonly channel: ChannelAdapterInterface;
   readonly reason: HandoffReason;
+  /** Contexto do fluxo ainda nao gravado na sessao (a ultima resposta do cliente chega por aqui). */
+  readonly context?: Readonly<Record<string, unknown>>;
 };
 
 export type AdvanceConversationDependencies = {

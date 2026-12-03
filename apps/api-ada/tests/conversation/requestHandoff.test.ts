@@ -22,12 +22,16 @@ const WHATSAPP_NUMBER = '5511999990000';
 function buildHarness(options: { readonly channelKind?: string; readonly notifyError?: Error } = {}) {
   const calls: string[] = [];
   const notifications: NotifyHandoffParams[] = [];
+  const patches: Record<string, unknown>[] = [];
 
   const sessions = {
     requestHuman: async () => void calls.push('requestHuman'),
     setMode: async () => void calls.push('setMode'),
     setFlowPosition: async () => void calls.push('setFlowPosition'),
-    patchContext: async () => void calls.push('patchContext'),
+    patchContext: async (_companyId: string, _whatsappNumber: string, patch: Record<string, unknown>) => {
+      calls.push('patchContext');
+      patches.push(patch);
+    },
   } as unknown as SessionRepository;
 
   const channel = {
@@ -45,7 +49,7 @@ function buildHarness(options: { readonly channelKind?: string; readonly notifyE
     },
   });
 
-  return { useCase, channel, calls, notifications };
+  return { useCase, channel, calls, notifications, patches };
 }
 
 describe('RequestHandoffUseCase / notifyHandoff', () => {
@@ -112,5 +116,19 @@ describe('RequestHandoffUseCase / notifyHandoff', () => {
     infoSpy.mockRestore();
     expect(handoffEntries).toHaveLength(1);
     expect(calls.at(-1)).toBe('notifyHandoff');
+  });
+
+  test('grava o contexto em andamento do fluxo antes de avisar (ultima resposta do cliente ainda nao esta na sessao)', async () => {
+    const { useCase, channel, calls, patches } = buildHarness();
+
+    await useCase.execute({
+      whatsappNumber: WHATSAPP_NUMBER,
+      channel,
+      reason: HANDOFF_REASON.FLOW_ACTION,
+      context: { leadEmail: 'cliente@exemplo.test' },
+    });
+
+    expect(patches).toEqual([{ leadEmail: 'cliente@exemplo.test', _handoffReason: HANDOFF_REASON.FLOW_ACTION }]);
+    expect(calls.indexOf('patchContext')).toBeLessThan(calls.indexOf('notifyHandoff'));
   });
 });

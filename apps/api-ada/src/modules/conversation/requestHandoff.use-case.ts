@@ -30,7 +30,7 @@ const SOURCE = 'RequestHandoffUseCase';
 export class RequestHandoffUseCase {
   constructor(private readonly dependencies: RequestHandoffDependencies) {}
 
-  async execute({ whatsappNumber, channel, reason }: RequestHandoffParams): Promise<void> {
+  async execute({ whatsappNumber, channel, reason, context }: RequestHandoffParams): Promise<void> {
     const { sessions, companyId, notifyHandoff } = this.dependencies;
 
     await sessions.requestHuman(companyId, whatsappNumber);
@@ -43,7 +43,7 @@ export class RequestHandoffUseCase {
     // retomar uma pergunta que a pessoa ja respondeu por escrito para o humano.
     await sessions.setFlowPosition(companyId, whatsappNumber, null, null);
 
-    await sessions.patchContext(companyId, whatsappNumber, { [HANDOFF_REASON_CONTEXT_KEY]: reason });
+    await sessions.patchContext(companyId, whatsappNumber, { ...context, [HANDOFF_REASON_CONTEXT_KEY]: reason });
 
     await channel.sendText(whatsappNumber, CONVERSATION_MESSAGE.HANDOFF);
 

@@ -46,6 +46,13 @@ describe('customerHandoffTemplate', () => {
     expect(result.body).not.toMatch(/<[a-z]/i);
   });
 
+  it('a parte text/plain nao carrega entidade HTML crua', async () => {
+    const result = await renderExample();
+
+    expect(result.body).not.toMatch(/&[a-z]+;/i);
+    expect(result.body).toContain('© 2026 Ada Technology');
+  });
+
   it('passa no validateEmailHtml sem erro nem aviso, no modelo cru e renderizado', async () => {
     const result = await renderExample();
 
