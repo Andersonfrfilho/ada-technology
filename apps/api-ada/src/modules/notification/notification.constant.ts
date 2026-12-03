@@ -172,6 +172,20 @@ export const CUSTOMER_HANDOFF_NO_CONTACT = 'Não informado — responda pela con
 export const PANEL_CONVERSATIONS_PATH = '/conversas';
 export const PANEL_CONVERSATION_QUERY_KEY = 'conversa';
 
+/** Botoes de resposta do aviso. Verde escuro: com texto branco da 5,5:1 (AA); o verde da marca do WhatsApp nao passa. */
+export const CUSTOMER_HANDOFF_CONTACT_ACTION = {
+  WHATSAPP_LABEL: 'Chamar no WhatsApp',
+  WHATSAPP_COLOR: '#0F7A35',
+  EMAIL_LABEL: 'Responder por e-mail',
+  EMAIL_SUBJECT: 'Ada Technology — seu pedido de atendimento',
+} as const;
+
+/** Trecho da mensagem pronta de resposta: "pediu para falar com o nosso time <trecho>". */
+export const CUSTOMER_HANDOFF_REPLY_CHANNEL_PHRASE = {
+  whatsapp: 'pelo WhatsApp',
+  widget: 'pelo nosso site',
+} as const;
+
 export const CUSTOMER_HANDOFF_CHANNEL_LABEL = {
   whatsapp: 'WhatsApp',
   widget: 'Chat do site',

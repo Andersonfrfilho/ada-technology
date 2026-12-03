@@ -12,6 +12,7 @@ import type { MessageRow } from '@adatechnology/meta-whatsapp-module';
 
 import { LEAD_SIGNALS_CONTEXT_KEY, leadSignalsSchema } from '@/modules/conversation/leadSignals.constant';
 import type { LeadSignals } from '@/modules/conversation/leadSignals.constant';
+import { renderContactActions } from '@/modules/notification/customerHandoffContactActions';
 import {
   CUSTOMER_HANDOFF_BUTTON_LABEL,
   CUSTOMER_HANDOFF_CHANNEL_LABEL,
@@ -64,6 +65,7 @@ export function buildCustomerHandoffPayload(params: BuildCustomerHandoffPayloadP
       sessionContext,
       interestTitles: params.interestTitles,
       whatsappPhone: channel === CONVERSATION_CHANNEL.WHATSAPP ? params.whatsappNumber : undefined,
+      channel,
     }),
     customerMessagesHtml: renderMessages(params.messages),
     conversationButtonHtml: renderConversationButton(params),
@@ -89,7 +91,7 @@ function labelOf(labels: Readonly<Record<string, string>>, key: string | undefin
   return key === undefined ? undefined : (labels[key] ?? key);
 }
 
-function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPhone }: RenderDetailsParams): string {
+function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPhone, channel }: RenderDetailsParams): string {
   const signals = readSignals(sessionContext);
   const label = CUSTOMER_HANDOFF_DETAIL_LABEL;
   const interest = readText(sessionContext[LEAD_CONTEXT_KEY.INTEREST]);
@@ -102,8 +104,9 @@ function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPho
     (isEmailContact ? undefined : contact) ??
     (whatsappPhone === undefined ? undefined : formatWhatsappPhone(whatsappPhone));
   const email = readText(sessionContext[LEAD_CONTEXT_KEY.EMAIL]) ?? (isEmailContact ? contact : undefined);
+  const customerName = readText(sessionContext[LEAD_CONTEXT_KEY.NAME]);
   const rows: readonly DetailRow[] = [
-    [label.NAME, readText(sessionContext[LEAD_CONTEXT_KEY.NAME])],
+    [label.NAME, customerName],
     [label.PHONE, phone],
     [label.EMAIL, email],
     [label.CONTACT, phone === undefined && email === undefined ? CUSTOMER_HANDOFF_NO_CONTACT : undefined],
@@ -122,7 +125,8 @@ function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPho
     .map(([rowLabel, value]) => renderDetailRow(rowLabel, value))
     .join('');
 
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${body}</table>`;
+  const actions = renderContactActions({ phone, email, customerName, channel });
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${body}</table>${actions}`;
 }
 
 function formatWhatsappPhone(whatsappNumber: string): string {
