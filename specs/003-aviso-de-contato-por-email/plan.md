@@ -36,3 +36,15 @@ Roteamento e do histórico de entregas, e o segundo atendente exigiria deploy.
 - Mensagens: `DrizzleTranscriptRepository.listByConversation({ companyId, sessionId, limit })`, filtrando
   `direction = inbound` e `sender = customer`.
 - Máscara: `maskPhoneNumber` em `apps/api-ada/src/shared/redaction.ts`.
+
+## Decisões da revisão (2026-12-02)
+
+- **(i) O aviso é disparado sem await e não bloqueia o webhook.** `RequestHandoffUseCase` chama `notifyHandoff` sem esperar e
+  só loga o nome do erro se ele rejeitar. Fila pendurada (Redis fora, `maxRetriesPerRequest: null`) não trava a resposta,
+  e a Meta não reentrega o evento (o cliente não recebe o HANDOFF duplicado).
+- **(ii) O payload com dados do cliente fica gravado na tabela `notifications` do módulo** (histórico de entrega).
+  Decisão: aceito. É o mesmo banco que já guarda sessão e mensagens do cliente, com o mesmo acesso; o job no Redis leva só
+  ids. **Pendência registrada:** a retenção da tabela `notifications` ainda não está definida (vale também para os outros
+  e-mails).
+- **(iii) Dedupe por janela fixa de 10 min pode gerar um e-mail extra na borda da janela.** Aceito: erra para o lado de
+  avisar.
