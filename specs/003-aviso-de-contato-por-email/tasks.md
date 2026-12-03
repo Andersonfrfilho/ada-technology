@@ -30,7 +30,7 @@ commit isolado + linha em `evidence.md`. Branch: `feat/aviso-de-contato-por-emai
 ## Fase 2 — Notificador e gatilho
 > 🤖 Modelo: `sonnet` (T2.4 → `haiku`)
 
-- [ ] **T2.1 Payload (TDD).** `customerHandoffPayload.ts`: campo ausente não gera linha vazia; mensagens do cliente
+- [x] **T2.1 Payload (TDD).** `customerHandoffPayload.ts`: campo ausente não gera linha vazia; mensagens do cliente
   escapadas; só inbound do cliente; limite de 20; rótulos em pt-BR para canal e motivo.
 - [ ] **T2.2 Notificador (TDD).** Um envio por admin ativo; agente comum não recebe; inativo não recebe; sem admin →
   `warn`; erro do módulo → `warn` sem PII e sem lançar; mesmo `dedupeKey` na janela de 10 min.

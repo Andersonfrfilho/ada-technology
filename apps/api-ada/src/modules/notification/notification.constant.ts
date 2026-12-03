@@ -128,3 +128,54 @@ export const HTML_NAMED_ENTITIES: Readonly<Record<string, string>> = {
   apos: "'",
   nbsp: ' ',
 };
+
+/** Texto do aviso de pedido de atendimento (`customerHandoffPayload.ts`). */
+export const CUSTOMER_HANDOFF_FALLBACK_NAME = 'Cliente sem nome';
+export const CUSTOMER_HANDOFF_NO_MESSAGES_TEXT = 'O cliente não escreveu mensagens de texto.';
+export const CUSTOMER_HANDOFF_MESSAGES_LIMIT = 20;
+export const CUSTOMER_HANDOFF_BUTTON_LABEL = 'Abrir conversa';
+export const CUSTOMER_HANDOFF_LOGO_ALT = 'Ada Technology';
+
+/** Mesma rota e chave de consulta que o painel usa para abrir uma conversa. */
+export const PANEL_CONVERSATIONS_PATH = '/conversas';
+export const PANEL_CONVERSATION_QUERY_KEY = 'conversa';
+
+export const CUSTOMER_HANDOFF_CHANNEL_LABEL = {
+  whatsapp: 'WhatsApp',
+  widget: 'Chat do site',
+} as const;
+
+export const CUSTOMER_HANDOFF_REASON_LABEL = {
+  contact_requested: 'pediu para falar com a equipe',
+  flow_action: 'escolheu falar com a equipe no fluxo',
+  out_of_flow: 'saiu do fluxo do robô',
+  repeated_fallback: 'o robô não entendeu as respostas',
+  unsupported_message: 'enviou áudio, foto ou documento',
+} as const;
+
+export const CUSTOMER_HANDOFF_COMPANY_SIZE_LABEL = {
+  solo: 'Autônomo',
+  pequena: 'Pequena',
+  media: 'Média',
+  grande: 'Grande',
+} as const;
+
+export const CUSTOMER_HANDOFF_URGENCY_LABEL = {
+  imediata: 'Imediata',
+  curto_prazo: 'Curto prazo',
+  pesquisando: 'Pesquisando',
+} as const;
+
+export const CUSTOMER_HANDOFF_DETAIL_LABEL = {
+  NAME: 'Nome',
+  PHONE: 'Telefone',
+  EMAIL: 'E-mail',
+  INTEREST: 'Interesse',
+  COMPANY: 'Empresa',
+  ROLE: 'Cargo',
+  SEGMENT: 'Ramo',
+  COMPANY_SIZE: 'Porte',
+  PAIN: 'Dor principal',
+  CURRENT_TOOLS: 'Ferramentas atuais',
+  URGENCY: 'Urgência',
+} as const;
