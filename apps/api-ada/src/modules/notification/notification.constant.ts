@@ -114,11 +114,29 @@ export const HTML_TAG_PATTERN = /<(?:\/?[a-z][^>]*|!--)>?/i;
 /** Alem do validador do layout: o que o modelo nunca pode ter (`email-templates.md` regra 3). */
 export const EMAIL_HTML_FORBIDDEN_PATTERNS: readonly { readonly label: string; readonly pattern: RegExp }[] = [
   { label: 'script', pattern: /<script[\s>/]/i },
-  { label: 'atributo on*', pattern: /<[^>]*\son[a-z]+\s*=/i },
+  { label: 'atributo on*', pattern: /<[^>]*[\s"'/]on[a-z]+\s*=/i },
   { label: 'javascript:', pattern: /<[^>]*javascript\s*:/i },
   { label: 'iframe', pattern: /<iframe[\s>/]/i },
   { label: 'form', pattern: /<form[\s>/]/i },
+  { label: 'object', pattern: /<object[\s>/]/i },
+  { label: 'embed', pattern: /<embed[\s>/]/i },
+  { label: 'base', pattern: /<base[\s>/]/i },
+  { label: 'svg', pattern: /<svg[\s>/]/i },
+  { label: 'meta http-equiv', pattern: /<meta\b[^>]*\shttp-equiv/i },
 ];
+
+/** Tag de abertura, para olhar so atributos (texto solto como `href=` fora de tag nao conta). */
+export const EMAIL_HTML_OPENING_TAG_PATTERN = /<[a-z][^>]*>/gi;
+
+/** `href`/`src` com valor entre aspas ou sem aspas. */
+export const EMAIL_HTML_URL_ATTRIBUTE_PATTERN = /[\s"'/](?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+
+/** Valor de `href`/`src` ja sem entidades, espacos e controles: so estes inicios sao aceitos. */
+export const EMAIL_HTML_ALLOWED_URL_PATTERN = /^(?:https?:|mailto:|tel:|cid:|#)/;
+
+export const EMAIL_HTML_DANGEROUS_URL_SCHEMES = ['javascript:', 'vbscript:', 'data:'] as const;
+
+export const MAX_UNICODE_CODE_POINT = 0x10ffff;
 
 export const HTML_NAMED_ENTITIES: Readonly<Record<string, string>> = {
   amp: '&',

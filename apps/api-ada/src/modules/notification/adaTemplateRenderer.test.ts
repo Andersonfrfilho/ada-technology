@@ -53,8 +53,44 @@ describe('adaTemplateRenderer', () => {
     ['javascript:', '<a href="javascript:alert(1)">a</a>'],
     ['iframe', '<iframe src="https://a.com"></iframe>'],
     ['form', '<form action="https://a.com"></form>'],
+    ['on* colado sem espaco', '<a href="https://x.com"onclick="x">a</a>'],
+    ['svg com on* depois da barra', '<svg/onload=alert(1)>'],
+    ['href data:', '<a href="data:text/html;base64,PHNjcmlwdD4=">a</a>'],
+    ['object', '<object data=x></object>'],
+    ['embed', '<embed src="https://a.com">'],
+    ['meta refresh', '<meta http-equiv="refresh" content="0;url=https://a.com">'],
+    ['base', '<base href="https://a.com">'],
+    ['javascript: com tab em entidade hex', '<a href="java&#x09;script:alert(1)">a</a>'],
+    ['javascript: com entidade decimal', '<a href="&#106;avascript:alert(1)">a</a>'],
+    ['javascript: com espaco e maiuscula', '<a href=" JaVa\tScript:alert(1)">a</a>'],
+    ['vbscript:', '<a href="vbscript:msgbox(1)">a</a>'],
+    ['src data:', '<img src="data:image/png;base64,AAAA">'],
+    ['href relativo', '<a href="/x">a</a>'],
   ])('recusa modelo com %s', async (_label, inner) => {
     await expect(render({ body: page(inner) })).rejects.toBeInstanceOf(NotificationEmailTemplateInvalidError);
+  });
+
+  it.each([
+    ['https', '<a href="https://x.com/a?b=1&amp;c=2">a</a>'],
+    ['http', '<a href="http://x.com">a</a>'],
+    ['mailto', '<a href="mailto:a@b.com">a</a>'],
+    ['tel', '<a href="tel:+5511999990000">a</a>'],
+    ['cid', '<img src="cid:logo" alt="x">'],
+    ['ancora', '<a href="#topo">a</a>'],
+    ['meta charset', '<meta charset="utf-8"><p>x</p>'],
+  ])('aceita %s', async (_label, inner) => {
+    const result = await render({ body: page(inner) });
+    expect(result.html).toContain(inner);
+  });
+
+  it('texto "javascript:" escrito pelo cliente (escapado, fora de tag) nao bloqueia', async () => {
+    const result = await render({ body: page('<p>{{note}}</p>'), payload: { note: 'javascript: alert(1) <a href="javascript:x">' } });
+    expect(result.html).toContain('javascript: alert(1) &lt;a href=');
+  });
+
+  it('entidade numerica fora do intervalo Unicode nao lanca RangeError e fica como esta', async () => {
+    const result = await render({ body: page('<p>a &#99999999; b &#xFFFFFFFF; c</p>') });
+    expect(result.body).toContain('a &#99999999; b &#xFFFFFFFF; c');
   });
 
   it('recusa HTML que o validador do layout reprova (tabela desbalanceada)', async () => {

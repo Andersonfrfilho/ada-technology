@@ -18,6 +18,7 @@ import type {
   CustomerHandoffNotifierDependencies,
   NotifyCustomerHandoffParams,
 } from '@/modules/notification/types/customerHandoff.types';
+import { NotificationEmailTemplateInvalidError } from '@/modules/notification/notificationEmailTemplate.error';
 import { AGENT_ROLE } from '@/shared/constants/domain.constant';
 
 /**
@@ -44,7 +45,7 @@ export function createCustomerHandoffNotifier(
     try {
       await sendToAdmins(dependencies, params);
     } catch (error) {
-      logger.warn(CUSTOMER_HANDOFF_LOG.NOTIFY_FAILED, { error: describeError(error) });
+      logger.warn(CUSTOMER_HANDOFF_LOG.NOTIFY_FAILED, describeFailure(error));
     }
   };
 }
@@ -105,11 +106,17 @@ async function sendToAdmins(
     logger.warn(CUSTOMER_HANDOFF_LOG.SEND_FAILED, {
       sessionId: session.id,
       agentId: admins[index]?.id,
-      error: describeError(result.reason),
+      ...describeFailure(result.reason),
     });
   });
 }
 
 function describeError(error: unknown): string {
   return error instanceof Error ? error.name : 'UnknownError';
+}
+
+// A mensagem do modelo invalido so tem codigos fixos de motivo, sem dado do cliente.
+function describeFailure(error: unknown): { error: string; reasons?: string } {
+  const base = { error: describeError(error) };
+  return error instanceof NotificationEmailTemplateInvalidError ? { ...base, reasons: error.message } : base;
 }

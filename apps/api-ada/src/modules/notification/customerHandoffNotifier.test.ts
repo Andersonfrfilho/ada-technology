@@ -10,6 +10,7 @@ import { describe, expect, it } from 'bun:test';
 
 import type { SendNotificationParams } from '@adatechnology/notification-contracts';
 
+import { NotificationEmailTemplateInvalidError } from '@/modules/notification/notificationEmailTemplate.error';
 import { createCustomerHandoffNotifier } from '@/modules/notification/customerHandoffNotifier';
 import {
   NOTIFICATION_CATEGORY_CUSTOMER_HANDOFF,
@@ -143,6 +144,33 @@ describe('createCustomerHandoffNotifier', () => {
     });
     await expect(notifier(PARAMS)).resolves.toBeUndefined();
     expect(warnings).toHaveLength(2);
+  });
+
+  it('modelo invalido: o warn de envio traz os motivos (codigos fixos), sem PII', async () => {
+    const { notifier, warnings } = build({
+      sendNotification: {
+        execute: async () => {
+          throw new NotificationEmailTemplateInvalidError(['script', 'atributo on*']);
+        },
+      },
+    });
+    await notifier(PARAMS);
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]?.meta?.reasons).toBe('Modelo de e-mail invalido: script; atributo on*');
+    expect(JSON.stringify(warnings)).not.toContain(PHONE);
+  });
+
+  it('modelo invalido lancado na leitura: o warn geral traz os motivos', async () => {
+    const { notifier, warnings } = build({
+      agents: {
+        listActive: async () => {
+          throw new NotificationEmailTemplateInvalidError(['iframe']);
+        },
+      },
+    });
+    await notifier(PARAMS);
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]?.meta?.reasons).toBe('Modelo de e-mail invalido: iframe');
   });
 
   it('erro de leitura (agentes, sessao, transcript) vira warn e nao lanca', async () => {

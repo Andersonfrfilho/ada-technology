@@ -12,11 +12,16 @@ import type { RenderTemplateParams, RenderedTemplate, TemplateRendererPort } fro
 import { renderDefaultTemplate } from '@adatechnology/notification-module';
 
 import {
+  EMAIL_HTML_ALLOWED_URL_PATTERN,
+  EMAIL_HTML_DANGEROUS_URL_SCHEMES,
   EMAIL_HTML_FORBIDDEN_PATTERNS,
+  EMAIL_HTML_OPENING_TAG_PATTERN,
+  EMAIL_HTML_URL_ATTRIBUTE_PATTERN,
   EMAIL_HTML_VARIABLE_SUFFIX,
   EMAIL_TEMPLATE_PLACEHOLDER_PATTERN,
   HTML_NAMED_ENTITIES,
   HTML_TAG_PATTERN,
+  MAX_UNICODE_CODE_POINT,
 } from '@/modules/notification/notification.constant';
 import { NotificationEmailTemplateInvalidError } from '@/modules/notification/notificationEmailTemplate.error';
 
@@ -38,10 +43,14 @@ function interpolatePlain(template: string, payload: RenderTemplateParams['paylo
     .trim();
 }
 
+function decodeCodePoint(match: string, codePoint: number): string {
+  return codePoint <= MAX_UNICODE_CODE_POINT ? String.fromCodePoint(codePoint) : match;
+}
+
 function decodeEntities(text: string): string {
   return text
-    .replace(/&#(\d+);/g, (_match, code: string) => String.fromCodePoint(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_match, code: string) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/&#(\d+);?/g, (match, code: string) => decodeCodePoint(match, Number(code)))
+    .replace(/&#x([0-9a-f]+);?/gi, (match, code: string) => decodeCodePoint(match, parseInt(code, 16)))
     .replace(/&([a-z]+);/gi, (match, name: string) => HTML_NAMED_ENTITIES[name.toLowerCase()] ?? match);
 }
 
@@ -63,8 +72,25 @@ export function convertHtmlToPlainText(html: string): string {
     .trim();
 }
 
+function findUnsafeUrlReasons(html: string): string[] {
+  const reasons = new Set<string>();
+  for (const [tag] of html.matchAll(EMAIL_HTML_OPENING_TAG_PATTERN)) {
+    for (const match of tag.matchAll(EMAIL_HTML_URL_ATTRIBUTE_PATTERN)) {
+      const rawValue = match[1] ?? match[2] ?? match[3] ?? '';
+      // eslint-disable-next-line no-control-regex
+      const url = decodeEntities(rawValue).replace(/[\u0000-\u0020\u007f-\u009f]/g, '').toLowerCase();
+      if (EMAIL_HTML_ALLOWED_URL_PATTERN.test(url)) continue;
+      reasons.add(EMAIL_HTML_DANGEROUS_URL_SCHEMES.find((scheme) => url.startsWith(scheme)) ?? 'url nao permitida');
+    }
+  }
+  return [...reasons];
+}
+
 function assertSafeEmailHtml(html: string): void {
-  const reasons = EMAIL_HTML_FORBIDDEN_PATTERNS.filter(({ pattern }) => pattern.test(html)).map(({ label }) => label);
+  const reasons = [
+    ...EMAIL_HTML_FORBIDDEN_PATTERNS.filter(({ pattern }) => pattern.test(html)).map(({ label }) => label),
+    ...findUnsafeUrlReasons(html),
+  ];
   const layoutErrors = validateEmailHtml(html)
     .problems.filter((problem) => problem.severity === 'error')
     .map((problem) => problem.code);
