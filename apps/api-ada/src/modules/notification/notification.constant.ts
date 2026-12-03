@@ -179,3 +179,16 @@ export const CUSTOMER_HANDOFF_DETAIL_LABEL = {
   CURRENT_TOOLS: 'Ferramentas atuais',
   URGENCY: 'Urgência',
 } as const;
+
+/** Janela do `dedupeKey` do aviso: o mesmo pedido repetido dentro dela nao gera outro e-mail ao admin. */
+export const CUSTOMER_HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+
+/** Maior que o limite exibido: o transcript traz bot e atendente, e o filtro de inbound corta antes de limitar. */
+export const CUSTOMER_HANDOFF_TRANSCRIPT_FETCH_LIMIT = 100;
+
+export const CUSTOMER_HANDOFF_LOG = {
+  SESSION_NOT_FOUND: 'Aviso de pedido de atendimento nao enviado: sessao nao encontrada',
+  NO_ACTIVE_ADMIN: 'Aviso de pedido de atendimento nao enviado: nenhum admin ativo',
+  SEND_FAILED: 'Aviso de pedido de atendimento nao enviado a um admin',
+  NOTIFY_FAILED: 'Aviso de pedido de atendimento falhou',
+} as const;

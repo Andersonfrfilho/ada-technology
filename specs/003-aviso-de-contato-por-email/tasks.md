@@ -32,7 +32,7 @@ commit isolado + linha em `evidence.md`. Branch: `feat/aviso-de-contato-por-emai
 
 - [x] **T2.1 Payload (TDD).** `customerHandoffPayload.ts`: campo ausente não gera linha vazia; mensagens do cliente
   escapadas; só inbound do cliente; limite de 20; rótulos em pt-BR para canal e motivo.
-- [ ] **T2.2 Notificador (TDD).** Um envio por admin ativo; agente comum não recebe; inativo não recebe; sem admin →
+- [x] **T2.2 Notificador (TDD).** Um envio por admin ativo; agente comum não recebe; inativo não recebe; sem admin →
   `warn`; erro do módulo → `warn` sem PII e sem lançar; mesmo `dedupeKey` na janela de 10 min.
 - [ ] **T2.3 Gatilho e ligação.** Porta `notifyHandoff` no `RequestHandoffUseCase`, ligação no `container.ts`,
   `PANEL_PUBLIC_URL` no `environment.ts` e no `envs/`. Teste: handoff chama o aviso depois de responder ao cliente;

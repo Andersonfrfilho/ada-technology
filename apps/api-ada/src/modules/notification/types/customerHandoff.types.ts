@@ -6,8 +6,10 @@
  * strictly prohibited without prior written permission from Ada Technology.
  */
 
+import type { SendNotificationParams } from '@adatechnology/notification-contracts';
 import type { MessageRow } from '@adatechnology/meta-whatsapp-module';
 
+import type { TranscriptRepositoryInterface } from '@/modules/shared/transcript.types';
 import type { ConversationChannel, HandoffReason } from '@/shared/constants/domain.constant';
 
 export type BuildCustomerHandoffPayloadParams = {
@@ -34,4 +36,37 @@ export type CustomerHandoffPayload = {
   readonly customerDetailsHtml: string;
   readonly customerMessagesHtml: string;
   readonly conversationButtonHtml: string;
+};
+
+export type CustomerHandoffAgent = {
+  readonly id: string;
+  readonly role: string;
+};
+
+export type CustomerHandoffNotifierDependencies = {
+  /** `module.useCases.sendNotification` do `notification-module`. */
+  readonly sendNotification: {
+    execute(params: SendNotificationParams): Promise<unknown>;
+  };
+  /** `DrizzleAgentRepository`: so `listActive`; o filtro por admin e do notificador. */
+  readonly agents: { listActive(): Promise<readonly CustomerHandoffAgent[]> };
+  /** `SessionRepository.getContext` do `meta-whatsapp-module`: devolve `sessions.id` e `context`. */
+  readonly sessions: {
+    getContext(
+      companyId: string,
+      whatsappNumber: string,
+    ): Promise<{ readonly id: string; readonly context: Record<string, unknown> } | undefined>;
+  };
+  readonly transcript: TranscriptRepositoryInterface;
+  readonly now: () => Date;
+  readonly companyId: string;
+  readonly panelPublicUrl: string;
+  readonly logoUrl: string;
+  readonly logger: { warn(message: string, meta?: Record<string, unknown>): void };
+};
+
+export type NotifyCustomerHandoffParams = {
+  readonly whatsappNumber: string;
+  readonly channel: ConversationChannel;
+  readonly reason: HandoffReason;
 };
