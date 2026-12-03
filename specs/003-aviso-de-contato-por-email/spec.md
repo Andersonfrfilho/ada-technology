@@ -33,7 +33,7 @@ descobre quando o cliente desiste.
   já existe (`SeedNotificationTemplatesUseCase`). Fica editável na tela de Notificações do painel.
 - **RF6 Renderer do produto.** A `api-ada` injeta `providers.templateRenderer` no `createNotificationModule`. Ele:
   - escapa **só os valores**, nunca o texto do modelo;
-  - recusa modelo com `script`, `on*`, `javascript:`, `iframe` ou `form` (mesma regra do `validateEmailHtml` do pacote)
+  - recusa modelo com `script`, `on*`, `javascript:`, `iframe` ou `form` (`validateEmailHtml` de `@ada/email-layout`)
     e trata o modelo como inutilizável, sem enviar;
   - gera o `text/plain` a partir do HTML renderizado;
   - mantém corpo sem tag como texto, como hoje (redefinição de senha e aviso de login não mudam).
