@@ -66,7 +66,13 @@ export const environmentSchema = z
      *
      * Vazia, o e-mail sai sem o botao — capacidade por ausencia, como o `EMAIL_DRIVER`.
      */
-    PANEL_PUBLIC_URL: z.string().url().or(z.literal('')).default(''),
+    // Painel em subcaminho: o valor inclui o subcaminho (https://host/painel).
+    PANEL_PUBLIC_URL: z
+      .string()
+      .url()
+      .regex(/^https?:\/\//)
+      .or(z.literal(''))
+      .default(''),
 
     WHATSAPP_ENABLED: booleanFromString,
     WHATSAPP_PHONE_NUMBER_ID: z.string().default(''),

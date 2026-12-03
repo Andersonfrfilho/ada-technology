@@ -205,4 +205,13 @@ describe('environmentSchema (PANEL_PUBLIC_URL)', () => {
   test('valor que nao e URL falha', () => {
     expect(issuePaths(parseEnvironment({ PANEL_PUBLIC_URL: 'nao-e-url' }))).toContain('PANEL_PUBLIC_URL');
   });
+
+  test.each(['javascript:alert(1)', 'ftp://painel.exemplo.test', 'data:text/html,x'])('recusa esquema que nao e http(s): %s', (value) => {
+    expect(issuePaths(parseEnvironment({ PANEL_PUBLIC_URL: value }))).toContain('PANEL_PUBLIC_URL');
+  });
+
+  test('aceita painel em subcaminho', () => {
+    const result = parseEnvironment({ PANEL_PUBLIC_URL: 'https://exemplo.test/painel' });
+    expect(result.success && result.data.PANEL_PUBLIC_URL).toBe('https://exemplo.test/painel');
+  });
 });
