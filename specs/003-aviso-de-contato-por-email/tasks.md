@@ -43,7 +43,7 @@ commit isolado + linha em `evidence.md`. Branch: `feat/aviso-de-contato-por-emai
 ## Fase 3 — Verificação
 > 🤖 Modelo: `sonnet`
 
-- [ ] **T3.1 Ponta a ponta local.** Mailpit: handoff pelo simulador de WhatsApp e pelo widget; conferir e-mail, layout
+- [x] **T3.1 Ponta a ponta local.** Mailpit: handoff pelo simulador de WhatsApp e pelo widget; conferir e-mail, layout
   e botão. Print em `evidence.md`.
 - [ ] **T3.2 Revisão.** `code-reviewer` (`sonnet`) separado de quem escreveu, com `security.md` §1 em mãos.
 - [ ] **T3.3 Staging.** Só com ok do dono: deploy, `PANEL_PUBLIC_URL` no Railway, conferir `EMAIL_DRIVER` de staging e
