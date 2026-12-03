@@ -58,9 +58,13 @@ const EXAMPLE_BUTTON_HTML =
  * condicional: sem `PANEL_PUBLIC_URL` o botao vira string vazia, e sem logo o cabecalho cai na
  * marca tipografica — decisao do sistema, nao do modelo. Todos os exemplos sao ficticios.
  */
+const EXAMPLE_CHANNEL_HTML =
+  '<img src="https://adatechnology.com.br/email-whatsapp.png" alt="" width="14" height="14" style="display:inline-block;vertical-align:-2px;margin-right:5px;border:0;">WhatsApp';
+
 export const CUSTOMER_HANDOFF_VARIABLES: readonly TemplateVariableDefinition[] = [
   { name: 'customerName', example: 'Maria Exemplo', required: true },
-  { name: 'channelLabel', example: 'WhatsApp', required: true },
+  { name: 'channelLabel', example: 'WhatsApp', required: false },
+  { name: 'channelHtml', example: EXAMPLE_CHANNEL_HTML, required: true },
   { name: 'requestedAt', example: '02/12/2026 as 14:30', required: true },
   { name: 'reasonLabel', example: 'Pediu para falar com uma pessoa', required: true },
   { name: 'logoHtml', example: EXAMPLE_LOGO_HTML, required: true },

@@ -186,6 +186,14 @@ export const CUSTOMER_HANDOFF_REPLY_CHANNEL_PHRASE = {
   widget: 'pelo nosso site',
 } as const;
 
+/** Icone do canal ao lado do rotulo: logo oficial do WhatsApp; no chat do site, o simbolo da Ada. */
+export const CUSTOMER_HANDOFF_CHANNEL_ICON_URL = {
+  whatsapp: 'https://adatechnology.com.br/email-whatsapp.png',
+  widget: 'https://adatechnology.com.br/email-icon.png',
+} as const;
+
+export const CUSTOMER_HANDOFF_CHANNEL_ICON_SIZE = 14;
+
 export const CUSTOMER_HANDOFF_CHANNEL_LABEL = {
   whatsapp: 'WhatsApp',
   widget: 'Chat do site',

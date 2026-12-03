@@ -15,6 +15,8 @@ import type { LeadSignals } from '@/modules/conversation/leadSignals.constant';
 import { renderContactActions } from '@/modules/notification/customerHandoffContactActions';
 import {
   CUSTOMER_HANDOFF_BUTTON_LABEL,
+  CUSTOMER_HANDOFF_CHANNEL_ICON_SIZE,
+  CUSTOMER_HANDOFF_CHANNEL_ICON_URL,
   CUSTOMER_HANDOFF_CHANNEL_LABEL,
   CUSTOMER_HANDOFF_COMPANY_SIZE_LABEL,
   CUSTOMER_HANDOFF_DETAIL_LABEL,
@@ -58,6 +60,7 @@ export function buildCustomerHandoffPayload(params: BuildCustomerHandoffPayloadP
   return {
     customerName: truncate(readText(sessionContext[LEAD_CONTEXT_KEY.NAME]) ?? CUSTOMER_HANDOFF_FALLBACK_NAME, CUSTOMER_HANDOFF_NAME_MAX_LENGTH),
     channelLabel: CUSTOMER_HANDOFF_CHANNEL_LABEL[channel],
+    channelHtml: renderChannel(channel),
     requestedAt: `${formatDate(requestedAt)} às ${formatTime(requestedAt)}`,
     reasonLabel: CUSTOMER_HANDOFF_REASON_LABEL[reason],
     logoHtml: renderLogo(params.logoUrl),
@@ -162,6 +165,12 @@ function renderMessages(messages: readonly MessageRow[]): string {
 function renderMessage(row: MessageRow): string {
   const text = escapeTemplateHtml(truncate(row.content ?? '', CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH)).replace(/\r\n|\r|\n/g, '<br>');
   return `<p style="margin:0 0 12px;"><span style="font-size:12px;color:${EMAIL_PALETTE.MUTED};">${formatDate(row.createdAt)} ${formatTime(row.createdAt)}</span><br>${text}</p>`;
+}
+
+function renderChannel(channel: BuildCustomerHandoffPayloadParams['channel']): string {
+  const size = CUSTOMER_HANDOFF_CHANNEL_ICON_SIZE;
+  const icon = `<img src="${CUSTOMER_HANDOFF_CHANNEL_ICON_URL[channel]}" alt="" width="${size}" height="${size}" style="display:inline-block;width:${size}px;height:${size}px;vertical-align:-2px;margin-right:5px;border:0;outline:none;text-decoration:none;">`;
+  return `${icon}${escapeTemplateHtml(CUSTOMER_HANDOFF_CHANNEL_LABEL[channel])}`;
 }
 
 function renderLogo(logoUrl: string): string {
