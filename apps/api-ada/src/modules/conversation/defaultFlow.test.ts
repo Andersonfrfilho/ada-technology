@@ -67,11 +67,17 @@ describe('DEFAULT_FLOW_GRAPH', () => {
     expect(reachableContextKeys(DEFAULT_FLOW_GRAPH.startNodeId)).toContain(LEAD_CONTEXT_KEY.CONTACT);
   });
 
-  test('o contato e uma pergunta so, que leva direto ao atendente', () => {
+  test('o contato e uma pergunta so, seguida da descricao do projeto e do atendente', () => {
     const contactNodes = Object.values(NODES).filter((node) => node.contextKey === LEAD_CONTEXT_KEY.CONTACT);
     expect(contactNodes).toHaveLength(1);
-    const target = contactNodes[0]?.next;
-    expect(typeof target === 'string' ? NODES[target]?.type : undefined).toBe('action');
+
+    const needId = contactNodes[0]?.next;
+    const needNode = typeof needId === 'string' ? NODES[needId] : undefined;
+    expect(needNode?.contextKey).toBe(LEAD_CONTEXT_KEY.NEED);
+    expect(needNode?.question).toContain('áudio');
+
+    const handoffId = needNode?.next;
+    expect(typeof handoffId === 'string' ? NODES[handoffId]?.type : undefined).toBe('action');
   });
 
   /**

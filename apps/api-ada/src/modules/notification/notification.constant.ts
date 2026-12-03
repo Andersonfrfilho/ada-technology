@@ -162,8 +162,8 @@ export const CUSTOMER_HANDOFF_TRUNCATION_MARK = '…';
 export const CUSTOMER_HANDOFF_BUTTON_LABEL = 'Abrir conversa';
 export const CUSTOMER_HANDOFF_LOGO_ALT = 'Ada Technology';
 
-/** O logo da Ada e vertical (simbolo sobre o nome): na altura padrao de 44px o nome fica ilegivel. */
-export const CUSTOMER_HANDOFF_LOGO_HEIGHT = 72;
+/** Altura do cabecalho `email-header.png` (simbolo + "Ada Technology" em Space Grotesk, horizontal). */
+export const CUSTOMER_HANDOFF_LOGO_HEIGHT = 32;
 
 /** Sem telefone nem e-mail, a unica via de retorno e a propria conversa: o e-mail diz isso. */
 export const CUSTOMER_HANDOFF_NO_CONTACT = 'Não informado — responda pela conversa';
@@ -218,6 +218,7 @@ export const CUSTOMER_HANDOFF_DETAIL_LABEL = {
   CONTACT: 'Contato',
   EMAIL: 'E-mail',
   INTEREST: 'Interesse',
+  NEED: 'O que precisa',
   COMPANY: 'Empresa',
   ROLE: 'Cargo',
   SEGMENT: 'Ramo',

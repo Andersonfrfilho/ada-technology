@@ -66,6 +66,8 @@ export const LEAD_CONTEXT_KEY = {
   PHONE: 'leadPhone',
   EMAIL: 'leadEmail',
   INTEREST: 'leadInterest',
+  /** O que o cliente contou do projeto, escrito ou por audio transcrito no chat do site. */
+  NEED: 'leadNeed',
 } as const;
 
 export const AGENT_ROLE = {
