@@ -36,6 +36,14 @@ export type RenderDetailsParams = {
   readonly interestTitles?: ReadonlyMap<string, string> | undefined;
   /** So no canal WhatsApp; vira o telefone quando o cliente nao informou outro. */
   readonly whatsappPhone?: string | undefined;
+  readonly channel: ConversationChannel;
+};
+
+export type RenderContactActionsParams = {
+  readonly phone: string | undefined;
+  readonly email: string | undefined;
+  readonly customerName: string | undefined;
+  readonly channel: ConversationChannel;
 };
 
 export type CustomerHandoffPayload = {
