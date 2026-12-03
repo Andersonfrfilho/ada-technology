@@ -49,6 +49,7 @@ export type RenderContactActionsParams = {
 export type CustomerHandoffPayload = {
   readonly customerName: string;
   readonly channelLabel: string;
+  readonly channelHtml: string;
   readonly requestedAt: string;
   readonly reasonLabel: string;
   readonly logoHtml: string;

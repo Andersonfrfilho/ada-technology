@@ -174,6 +174,16 @@ describe('buildCustomerHandoffPayload', () => {
     expect(long).not.toContain('x'.repeat(1001));
   });
 
+  it('o canal sai com o icone: logo do WhatsApp ou simbolo da Ada no chat do site', () => {
+    const whatsapp = build({ channel: CONVERSATION_CHANNEL.WHATSAPP }).channelHtml;
+    expect(whatsapp).toContain('email-whatsapp.png');
+    expect(whatsapp).toContain('WhatsApp');
+
+    const widget = build({ channel: CONVERSATION_CHANNEL.WIDGET }).channelHtml;
+    expect(widget).toContain('email-icon.png');
+    expect(widget).toContain('Chat do site');
+  });
+
   it('widget sem telefone no contexto nao mostra o sessionId nem a chave da sessao como telefone', () => {
     const payload = build({
       channel: CONVERSATION_CHANNEL.WIDGET,
