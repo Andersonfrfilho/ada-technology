@@ -6,7 +6,7 @@
  * strictly prohibited without prior written permission from Ada Technology.
  */
 
-import { EMAIL_COMPANY, EMAIL_LOGO_HEIGHT, EMAIL_PALETTE } from '@ada/email-layout';
+import { EMAIL_COMPANY, EMAIL_PALETTE } from '@ada/email-layout';
 import { escapeTemplateHtml } from '@adatechnology/notification-contracts';
 import type { MessageRow } from '@adatechnology/meta-whatsapp-module';
 
@@ -19,9 +19,11 @@ import {
   CUSTOMER_HANDOFF_DETAIL_LABEL,
   CUSTOMER_HANDOFF_FALLBACK_NAME,
   CUSTOMER_HANDOFF_LOGO_ALT,
+  CUSTOMER_HANDOFF_LOGO_HEIGHT,
   CUSTOMER_HANDOFF_MESSAGES_LIMIT,
   CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH,
   CUSTOMER_HANDOFF_NAME_MAX_LENGTH,
+  CUSTOMER_HANDOFF_NO_CONTACT,
   CUSTOMER_HANDOFF_NO_MESSAGES_TEXT,
   CUSTOMER_HANDOFF_REASON_LABEL,
   CUSTOMER_HANDOFF_TRUNCATION_MARK,
@@ -34,8 +36,9 @@ import {
 import type {
   BuildCustomerHandoffPayloadParams,
   CustomerHandoffPayload,
+  RenderDetailsParams,
 } from '@/modules/notification/types/customerHandoff.types';
-import { LEAD_CONTEXT_KEY, MESSAGE_DIRECTION, MESSAGE_SENDER } from '@/shared/constants/domain.constant';
+import { CONVERSATION_CHANNEL, LEAD_CONTEXT_KEY, MESSAGE_DIRECTION, MESSAGE_SENDER } from '@/shared/constants/domain.constant';
 
 const FONT_STACK = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
@@ -57,7 +60,11 @@ export function buildCustomerHandoffPayload(params: BuildCustomerHandoffPayloadP
     requestedAt: `${formatDate(requestedAt)} às ${formatTime(requestedAt)}`,
     reasonLabel: CUSTOMER_HANDOFF_REASON_LABEL[reason],
     logoHtml: renderLogo(params.logoUrl),
-    customerDetailsHtml: renderDetails(sessionContext, params.interestTitles),
+    customerDetailsHtml: renderDetails({
+      sessionContext,
+      interestTitles: params.interestTitles,
+      whatsappPhone: channel === CONVERSATION_CHANNEL.WHATSAPP ? params.whatsappNumber : undefined,
+    }),
     customerMessagesHtml: renderMessages(params.messages),
     conversationButtonHtml: renderConversationButton(params),
   };
@@ -82,17 +89,21 @@ function labelOf(labels: Readonly<Record<string, string>>, key: string | undefin
   return key === undefined ? undefined : (labels[key] ?? key);
 }
 
-function renderDetails(
-  sessionContext: Readonly<Record<string, unknown>>,
-  interestTitles: ReadonlyMap<string, string> = new Map(),
-): string {
+function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPhone }: RenderDetailsParams): string {
   const signals = readSignals(sessionContext);
   const label = CUSTOMER_HANDOFF_DETAIL_LABEL;
   const interest = readText(sessionContext[LEAD_CONTEXT_KEY.INTEREST]);
+  // No WhatsApp o numero da sessao e o proprio telefone do cliente; no chat do site e so um id.
+  const phone =
+    readText(sessionContext[LEAD_CONTEXT_KEY.PHONE]) ??
+    readText(sessionContext[LEAD_CONTEXT_KEY.CONTACT]) ??
+    (whatsappPhone === undefined ? undefined : formatWhatsappPhone(whatsappPhone));
+  const email = readText(sessionContext[LEAD_CONTEXT_KEY.EMAIL]);
   const rows: readonly DetailRow[] = [
     [label.NAME, readText(sessionContext[LEAD_CONTEXT_KEY.NAME])],
-    [label.PHONE, readText(sessionContext[LEAD_CONTEXT_KEY.PHONE]) ?? readText(sessionContext[LEAD_CONTEXT_KEY.CONTACT])],
-    [label.EMAIL, readText(sessionContext[LEAD_CONTEXT_KEY.EMAIL])],
+    [label.PHONE, phone],
+    [label.EMAIL, email],
+    [label.CONTACT, phone === undefined && email === undefined ? CUSTOMER_HANDOFF_NO_CONTACT : undefined],
     [label.INTEREST, interest === undefined ? undefined : (interestTitles.get(interest) ?? interest)],
     [label.COMPANY, signals.company],
     [label.ROLE, signals.role],
@@ -109,6 +120,11 @@ function renderDetails(
     .join('');
 
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0">${body}</table>`;
+}
+
+function formatWhatsappPhone(whatsappNumber: string): string {
+  const digits = whatsappNumber.replace(/\D/g, '');
+  return digits === '' ? whatsappNumber : `+${digits}`;
 }
 
 function renderDetailRow(label: string, value: string): string {
@@ -138,7 +154,7 @@ function renderMessage(row: MessageRow): string {
 
 function renderLogo(logoUrl: string): string {
   if (logoUrl !== '') {
-    return `<img src="${escapeTemplateHtml(logoUrl)}" alt="${CUSTOMER_HANDOFF_LOGO_ALT}" height="${EMAIL_LOGO_HEIGHT}" style="height:${EMAIL_LOGO_HEIGHT}px;width:auto;display:block;border:0;outline:none;text-decoration:none;">`;
+    return `<img src="${escapeTemplateHtml(logoUrl)}" alt="${CUSTOMER_HANDOFF_LOGO_ALT}" height="${CUSTOMER_HANDOFF_LOGO_HEIGHT}" style="height:${CUSTOMER_HANDOFF_LOGO_HEIGHT}px;width:auto;display:block;border:0;outline:none;text-decoration:none;">`;
   }
 
   return `<span style="font:700 18px/1 ${FONT_STACK};letter-spacing:.14em;color:${EMAIL_PALETTE.TEXT};">ADA</span><span style="font:400 13px/1 ${FONT_STACK};color:${EMAIL_PALETTE.MUTED};padding-left:10px;">${EMAIL_COMPANY.NAME}</span>`;
