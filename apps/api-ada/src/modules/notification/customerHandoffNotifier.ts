@@ -84,6 +84,7 @@ async function sendToAdmins(
     reason,
     requestedAt,
     sessionId: session.id,
+    whatsappNumber,
     panelPublicUrl: dependencies.panelPublicUrl,
     logoUrl: dependencies.logoUrl,
     interestTitles: await readInterestTitles(dependencies),

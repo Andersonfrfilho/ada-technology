@@ -20,6 +20,8 @@ export type BuildCustomerHandoffPayloadParams = {
   readonly reason: HandoffReason;
   readonly requestedAt: Date;
   readonly sessionId: string;
+  /** Chave da sessao: no WhatsApp e o telefone do cliente, no chat do site e um id interno. */
+  readonly whatsappNumber: string;
   /** Vazio quando o deploy nao configurou `PANEL_PUBLIC_URL`: o e-mail sai sem o botao. */
   readonly panelPublicUrl: string;
   /** Vazio quando nao ha `EMAIL_LOGO_URL`: o cabecalho cai na marca tipografica. */
@@ -29,6 +31,13 @@ export type BuildCustomerHandoffPayloadParams = {
 };
 
 /** As variaveis do modelo `customerHandoff.html`; as terminadas em `Html` entram sem escape. */
+export type RenderDetailsParams = {
+  readonly sessionContext: Readonly<Record<string, unknown>>;
+  readonly interestTitles?: ReadonlyMap<string, string> | undefined;
+  /** So no canal WhatsApp; vira o telefone quando o cliente nao informou outro. */
+  readonly whatsappPhone?: string | undefined;
+};
+
 export type CustomerHandoffPayload = {
   readonly customerName: string;
   readonly channelLabel: string;

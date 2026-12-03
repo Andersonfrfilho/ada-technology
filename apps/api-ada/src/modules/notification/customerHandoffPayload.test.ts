@@ -48,6 +48,7 @@ function build(overrides: Partial<BuildCustomerHandoffPayloadParams> = {}) {
     reason: HANDOFF_REASON.CONTACT_REQUESTED,
     requestedAt: new Date('2026-12-02T17:30:00.000Z'),
     sessionId: SESSION_ID,
+    whatsappNumber: '5511988887777',
     panelPublicUrl: 'https://painel.exemplo.com.br/',
     logoUrl: 'https://exemplo.com.br/logo.png',
     ...overrides,
@@ -85,6 +86,7 @@ describe('buildCustomerHandoffPayload', () => {
 
   it('campo ausente ou vazio nao gera linha', () => {
     const { customerDetailsHtml } = build({
+      channel: CONVERSATION_CHANNEL.WIDGET,
       sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'Maria', [LEAD_CONTEXT_KEY.EMAIL]: '  ' },
     });
     expect(customerDetailsHtml).toContain('Nome');
@@ -144,10 +146,39 @@ describe('buildCustomerHandoffPayload', () => {
     expect(both.customerDetailsHtml).not.toContain('5511900001111');
   });
 
-  it('widget sem telefone no contexto nao mostra o sessionId como telefone', () => {
-    const payload = build({ channel: CONVERSATION_CHANNEL.WIDGET, sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'Ana' } });
+  it('widget sem telefone no contexto nao mostra o sessionId nem a chave da sessao como telefone', () => {
+    const payload = build({
+      channel: CONVERSATION_CHANNEL.WIDGET,
+      whatsappNumber: '900000413',
+      sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'Ana' },
+    });
     expect(payload.customerDetailsHtml).not.toContain(SESSION_ID);
+    expect(payload.customerDetailsHtml).not.toContain('900000413');
     expect(payload.customerDetailsHtml).not.toContain('Telefone');
+  });
+
+  it('sem telefone nem e-mail avisa que o retorno e pela conversa', () => {
+    const payload = build({ channel: CONVERSATION_CHANNEL.WIDGET, sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'Ana' } });
+    expect(payload.customerDetailsHtml).toContain('Contato');
+    expect(payload.customerDetailsHtml).toContain('Não informado — responda pela conversa');
+  });
+
+  it('com e-mail informado nao mostra a linha de contato ausente', () => {
+    const payload = build({ channel: CONVERSATION_CHANNEL.WIDGET, sessionContext: { [LEAD_CONTEXT_KEY.EMAIL]: 'ana@exemplo.com' } });
+    expect(payload.customerDetailsHtml).not.toContain('Não informado');
+  });
+
+  it('no WhatsApp usa o numero da conversa como telefone quando o cliente nao informou outro', () => {
+    const payload = build({ sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'Ana' } });
+    expect(payload.customerDetailsHtml).toContain('Telefone');
+    expect(payload.customerDetailsHtml).toContain('+5511988887777');
+    expect(payload.customerDetailsHtml).not.toContain('Não informado');
+  });
+
+  it('no WhatsApp o telefone informado no fluxo tem prioridade sobre o numero da conversa', () => {
+    const payload = build({ sessionContext: { [LEAD_CONTEXT_KEY.PHONE]: '(11) 97777-6666' } });
+    expect(payload.customerDetailsHtml).toContain('(11) 97777-6666');
+    expect(payload.customerDetailsHtml).not.toContain('5511988887777');
   });
 
   it('escapa HTML no nome, nos detalhes e nas mensagens', () => {
