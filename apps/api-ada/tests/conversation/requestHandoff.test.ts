@@ -6,7 +6,7 @@
  * strictly prohibited without prior written permission from Ada Technology.
  */
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 import type { ChannelAdapterInterface } from '@adatechnology/meta-whatsapp-contracts';
 import type { SessionRepository } from '@adatechnology/meta-whatsapp-module';
@@ -14,6 +14,7 @@ import type { SessionRepository } from '@adatechnology/meta-whatsapp-module';
 import { RequestHandoffUseCase } from '@/modules/conversation/requestHandoff.use-case';
 import type { NotifyHandoffParams } from '@/modules/conversation/types/conversation.types';
 import { CONVERSATION_CHANNEL, HANDOFF_REASON } from '@/shared/constants/domain.constant';
+import { logger } from '@/shared/logger';
 
 const COMPANY_ID = 'company-1';
 const WHATSAPP_NUMBER = '5511999990000';
@@ -84,5 +85,32 @@ describe('RequestHandoffUseCase / notifyHandoff', () => {
       .catch(() => undefined);
 
     expect(calls).toEqual(['requestHuman', 'setMode', 'setFlowPosition', 'patchContext', 'sendText', 'notifyHandoff']);
+  });
+
+  test('log do handoff nao grava o telefone completo, so o mascarado', async () => {
+    const infoSpy = spyOn(logger, 'info').mockImplementation(() => undefined);
+    const { useCase, channel } = buildHarness();
+
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION });
+
+    const handoffEntries = infoSpy.mock.calls.map(([entry]) => entry).filter((entry) => entry.message === 'conversation handed off');
+    infoSpy.mockRestore();
+    expect(handoffEntries).toHaveLength(1);
+    expect(handoffEntries[0]?.meta).toEqual({ whatsappNumberMasked: '****0000', reason: HANDOFF_REASON.FLOW_ACTION });
+    expect(JSON.stringify(handoffEntries)).not.toContain(WHATSAPP_NUMBER);
+  });
+
+  test('log do handoff sai mesmo quando o aviso falha', async () => {
+    const infoSpy = spyOn(logger, 'info').mockImplementation(() => undefined);
+    const { useCase, channel, calls } = buildHarness({ notifyError: new Error('falha do aviso') });
+
+    await useCase
+      .execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION })
+      .catch(() => undefined);
+
+    const handoffEntries = infoSpy.mock.calls.filter(([entry]) => entry.message === 'conversation handed off');
+    infoSpy.mockRestore();
+    expect(handoffEntries).toHaveLength(1);
+    expect(calls.at(-1)).toBe('notifyHandoff');
   });
 });

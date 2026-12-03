@@ -37,7 +37,7 @@ commit isolado + linha em `evidence.md`. Branch: `feat/aviso-de-contato-por-emai
 - [x] **T2.3 Gatilho e ligação.** Porta `notifyHandoff` no `RequestHandoffUseCase`, ligação no `container.ts`,
   `PANEL_PUBLIC_URL` no `environment.ts` e no `envs/`. Teste: handoff chama o aviso depois de responder ao cliente;
   aviso lançando não impede a resposta.
-- [ ] **T2.4 Log sem PII.** Trocar o `whatsappNumber` cru do `logger.info` do handoff pela máscara de
+- [x] **T2.4 Log sem PII.** Trocar o `whatsappNumber` cru do `logger.info` do handoff pela máscara de
   `src/shared/redaction.ts`. Aceite: teste de log + grep.
 
 ## Fase 3 — Verificação

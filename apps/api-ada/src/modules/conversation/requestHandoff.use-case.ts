@@ -17,6 +17,7 @@ import type {
 import { resolveSourceChannel } from '@/modules/channel/sourceChannel.util';
 import { SESSION_MODE } from '@/shared/constants/domain.constant';
 import { logger } from '@/shared/logger';
+import { maskPhoneNumber } from '@/shared/redaction';
 
 const SOURCE = 'RequestHandoffUseCase';
 
@@ -46,9 +47,13 @@ export class RequestHandoffUseCase {
 
     await channel.sendText(whatsappNumber, CONVERSATION_MESSAGE.HANDOFF);
 
+    logger.info({
+      source: SOURCE,
+      message: 'conversation handed off',
+      meta: { whatsappNumberMasked: maskPhoneNumber(whatsappNumber), reason },
+    });
+
     // Depois da resposta: o cliente nunca espera pelo e-mail dos admins.
     await notifyHandoff({ whatsappNumber, channel: resolveSourceChannel(channel), reason });
-
-    logger.info({ source: SOURCE, message: 'conversation handed off', meta: { whatsappNumber, reason } });
   }
 }
