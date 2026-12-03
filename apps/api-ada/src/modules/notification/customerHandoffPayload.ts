@@ -78,6 +78,10 @@ function readText(value: unknown): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
+function truncateOptional(text: string | undefined, maxLength: number): string | undefined {
+  return text === undefined ? undefined : truncate(text, maxLength);
+}
+
 function truncate(text: string, maxLength: number): string {
   return text.length <= maxLength ? text : `${text.slice(0, maxLength - CUSTOMER_HANDOFF_TRUNCATION_MARK.length)}${CUSTOMER_HANDOFF_TRUNCATION_MARK}`;
 }
@@ -111,6 +115,7 @@ function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPho
     [label.EMAIL, email],
     [label.CONTACT, phone === undefined && email === undefined ? CUSTOMER_HANDOFF_NO_CONTACT : undefined],
     [label.INTEREST, interest === undefined ? undefined : (interestTitles.get(interest) ?? interest)],
+    [label.NEED, truncateOptional(readText(sessionContext[LEAD_CONTEXT_KEY.NEED]), CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH)],
     [label.COMPANY, signals.company],
     [label.ROLE, signals.role],
     [label.SEGMENT, signals.segment],

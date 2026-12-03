@@ -31,6 +31,7 @@ const NODE_ID = {
   INTEGRACOES: 'produto_integracoes',
   NOME: 'pergunta_nome',
   CONTATO: 'pergunta_contato',
+  NECESSIDADE: 'pergunta_necessidade',
   HANDOFF: 'acao_handoff',
   AGENDA_PESSOAS: 'acao_agenda_pessoas',
   AGENDA_PESSOA: 'pergunta_agenda_pessoa',
@@ -184,6 +185,20 @@ export const DEFAULT_FLOW_GRAPH: FlowGraphData = {
       questionType: 'text',
       contextKey: CONTEXT_KEY.CONTACT,
       question: 'Combinado! 📩 Qual o melhor contato para retorno? Pode ser WhatsApp com DDD ou e-mail.',
+      next: NODE_ID.NECESSIDADE,
+    },
+
+    /**
+     * A descricao do projeto chega ao admin no aviso por e-mail, e quem atende ja abre a conversa
+     * sabendo do que se trata. No chat do site o audio e transcrito e vira a resposta; no WhatsApp o
+     * audio ainda nao e transcrito, e o modulo entrega a conversa a uma pessoa — o que tambem serve.
+     */
+    [NODE_ID.NECESSIDADE]: {
+      id: NODE_ID.NECESSIDADE,
+      type: 'question',
+      questionType: 'text',
+      contextKey: CONTEXT_KEY.NEED,
+      question: 'Pra adiantar: conta em poucas palavras o que você precisa. Pode escrever ou mandar um áudio 🎙️',
       next: NODE_ID.HANDOFF,
     },
 

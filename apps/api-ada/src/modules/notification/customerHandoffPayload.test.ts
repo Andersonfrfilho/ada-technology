@@ -163,6 +163,17 @@ describe('buildCustomerHandoffPayload', () => {
     expect(payload.customerDetailsHtml).toContain('+5511988887777');
   });
 
+  it('a descricao do projeto entra como "O que precisa", escapada e limitada', () => {
+    const payload = build({
+      sessionContext: { [LEAD_CONTEXT_KEY.NEED]: 'Quero um <b>bot</b> para agendar consultas' },
+    });
+    expect(payload.customerDetailsHtml).toContain('O que precisa');
+    expect(payload.customerDetailsHtml).toContain('Quero um &lt;b&gt;bot&lt;/b&gt; para agendar consultas');
+
+    const long = build({ sessionContext: { [LEAD_CONTEXT_KEY.NEED]: 'x'.repeat(1500) } }).customerDetailsHtml;
+    expect(long).not.toContain('x'.repeat(1001));
+  });
+
   it('widget sem telefone no contexto nao mostra o sessionId nem a chave da sessao como telefone', () => {
     const payload = build({
       channel: CONVERSATION_CHANNEL.WIDGET,
