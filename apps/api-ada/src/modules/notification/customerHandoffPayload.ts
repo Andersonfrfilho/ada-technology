@@ -94,11 +94,14 @@ function renderDetails({ sessionContext, interestTitles = new Map(), whatsappPho
   const label = CUSTOMER_HANDOFF_DETAIL_LABEL;
   const interest = readText(sessionContext[LEAD_CONTEXT_KEY.INTEREST]);
   // No WhatsApp o numero da sessao e o proprio telefone do cliente; no chat do site e so um id.
+  // `leadContact` e a resposta livre "WhatsApp ou e-mail": o `@` decide em qual linha ela entra.
+  const contact = readText(sessionContext[LEAD_CONTEXT_KEY.CONTACT]);
+  const isEmailContact = contact?.includes('@') === true;
   const phone =
     readText(sessionContext[LEAD_CONTEXT_KEY.PHONE]) ??
-    readText(sessionContext[LEAD_CONTEXT_KEY.CONTACT]) ??
+    (isEmailContact ? undefined : contact) ??
     (whatsappPhone === undefined ? undefined : formatWhatsappPhone(whatsappPhone));
-  const email = readText(sessionContext[LEAD_CONTEXT_KEY.EMAIL]);
+  const email = readText(sessionContext[LEAD_CONTEXT_KEY.EMAIL]) ?? (isEmailContact ? contact : undefined);
   const rows: readonly DetailRow[] = [
     [label.NAME, readText(sessionContext[LEAD_CONTEXT_KEY.NAME])],
     [label.PHONE, phone],

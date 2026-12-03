@@ -146,6 +146,23 @@ describe('buildCustomerHandoffPayload', () => {
     expect(both.customerDetailsHtml).not.toContain('5511900001111');
   });
 
+  it('leadContact com @ entra como e-mail, e nao como telefone', () => {
+    const payload = build({
+      channel: CONVERSATION_CHANNEL.WIDGET,
+      sessionContext: { [LEAD_CONTEXT_KEY.CONTACT]: 'ana@exemplo.com' },
+    });
+    expect(payload.customerDetailsHtml).toContain('E-mail');
+    expect(payload.customerDetailsHtml).toContain('ana@exemplo.com');
+    expect(payload.customerDetailsHtml).not.toContain('Telefone');
+    expect(payload.customerDetailsHtml).not.toContain('Não informado');
+  });
+
+  it('no WhatsApp, e-mail em leadContact convive com o numero da conversa como telefone', () => {
+    const payload = build({ sessionContext: { [LEAD_CONTEXT_KEY.CONTACT]: 'ana@exemplo.com' } });
+    expect(payload.customerDetailsHtml).toContain('ana@exemplo.com');
+    expect(payload.customerDetailsHtml).toContain('+5511988887777');
+  });
+
   it('widget sem telefone no contexto nao mostra o sessionId nem a chave da sessao como telefone', () => {
     const payload = build({
       channel: CONVERSATION_CHANNEL.WIDGET,

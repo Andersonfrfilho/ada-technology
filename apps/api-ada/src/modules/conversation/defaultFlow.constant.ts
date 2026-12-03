@@ -31,7 +31,6 @@ const NODE_ID = {
   INTEGRACOES: 'produto_integracoes',
   NOME: 'pergunta_nome',
   CONTATO: 'pergunta_contato',
-  EMAIL: 'pergunta_email',
   HANDOFF: 'acao_handoff',
   AGENDA_PESSOAS: 'acao_agenda_pessoas',
   AGENDA_PESSOA: 'pergunta_agenda_pessoa',
@@ -175,27 +174,16 @@ export const DEFAULT_FLOW_GRAPH: FlowGraphData = {
     },
 
     /**
-     * WhatsApp e e-mail so sao pedidos depois do "sim, quero falar".
-     *
-     * Dois contatos e mais do que o minimo para o retorno, e pedi-los a quem so estava lendo o
-     * menu custaria a conversa; depois do aceite eles deixam de ser interrogatorio e viram o
-     * combinado. Uma pergunta por no, porque duas na mesma mensagem so recebem uma resposta.
+     * O contato so e pedido depois do "sim, quero falar", e um so: WhatsApp ou e-mail, o que o
+     * cliente preferir. Exigir os dois custava a conversa a quem so queria ser chamado; o aviso ao
+     * admin reconhece qual dos dois veio pelo `@`.
      */
     [NODE_ID.CONTATO]: {
       id: NODE_ID.CONTATO,
       type: 'question',
       questionType: 'text',
-      contextKey: CONTEXT_KEY.PHONE,
-      question: 'Combinado! 📱 Qual seu WhatsApp com DDD para retorno?',
-      next: NODE_ID.EMAIL,
-    },
-
-    [NODE_ID.EMAIL]: {
-      id: NODE_ID.EMAIL,
-      type: 'question',
-      questionType: 'text',
-      contextKey: CONTEXT_KEY.EMAIL,
-      question: 'Perfeito! 📩 E qual o melhor e-mail?',
+      contextKey: CONTEXT_KEY.CONTACT,
+      question: 'Combinado! 📩 Qual o melhor contato para retorno? Pode ser WhatsApp com DDD ou e-mail.',
       next: NODE_ID.HANDOFF,
     },
 
