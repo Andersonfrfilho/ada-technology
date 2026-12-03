@@ -8,9 +8,11 @@
 
 import type { TemplateVariableDefinition } from '@adatechnology/notification-contracts';
 
+import { CUSTOMER_HANDOFF_VARIABLES } from '@/modules/notification/customerHandoffTemplate.constant';
 import { LOGIN_ALERT_VARIABLES } from '@/modules/notification/loginAlertTemplate.constant';
 import {
   NOTIFICATION_DEFAULT_LOCALE,
+  NOTIFICATION_TEMPLATE_CUSTOMER_HANDOFF,
   NOTIFICATION_TEMPLATE_LOGIN_ALERT,
   NOTIFICATION_TEMPLATE_PASSWORD_RESET,
 } from '@/modules/notification/notification.constant';
@@ -79,4 +81,5 @@ export const OPTIONAL_ATTACHMENT_VARIABLE: TemplateVariableDefinition = {
 export const NOTIFICATION_TEMPLATE_VARIABLES = {
   [NOTIFICATION_TEMPLATE_PASSWORD_RESET]: [...PASSWORD_RESET_VARIABLES, OPTIONAL_ATTACHMENT_VARIABLE],
   [NOTIFICATION_TEMPLATE_LOGIN_ALERT]: [...LOGIN_ALERT_VARIABLES, OPTIONAL_ATTACHMENT_VARIABLE],
+  [NOTIFICATION_TEMPLATE_CUSTOMER_HANDOFF]: [...CUSTOMER_HANDOFF_VARIABLES, OPTIONAL_ATTACHMENT_VARIABLE],
 } as const;

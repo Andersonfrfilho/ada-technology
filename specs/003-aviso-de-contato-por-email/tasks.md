@@ -23,7 +23,7 @@ commit isolado + linha em `evidence.md`. Branch: `feat/aviso-de-contato-por-emai
 - [x] **T1.1 Renderer (TDD).** `adaTemplateRenderer.ts`. Testes primeiro: valor com `<b>` sai escapado; variável `*Html`
   entra crua; modelo com `<script>`, `onclick=`, `javascript:`, `<iframe>` ou `<form>` é recusado; `text/plain` sem tags;
   corpo sem tag continua igual ao renderer padrão (redefinição de senha e aviso de login intactos).
-- [ ] **T1.2 Modelo HTML.** `templates/customerHandoff.html` (tabelas, estilo inline, sem flex/grid/`var(`), logo por
+- [x] **T1.2 Modelo HTML.** `templates/customerHandoff.html` (tabelas, estilo inline, sem flex/grid/`var(`), logo por
   `{{logoUrl}}`, botão "Abrir conversa" condicionado a `conversationUrl`, rodapé da Ada). Constante + entrada no seed e no
   catálogo de variáveis. Aceite: seed roda duas vezes sem duplicar; prévia na tela de Notificações renderiza o layout.
 

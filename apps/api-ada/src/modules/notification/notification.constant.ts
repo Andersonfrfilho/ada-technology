@@ -45,6 +45,15 @@ export const NOTIFICATION_CATEGORY_LOGIN = 'auth.login_alert';
 export const NOTIFICATION_TEMPLATE_LOGIN_ALERT = 'auth.login_alert';
 
 /**
+ * Aviso interno de pedido de atendimento humano: o cliente pediu para falar com uma pessoa.
+ *
+ * Categoria propria, como a do aviso de login: a equipe liga e desliga o aviso em Roteamento sem
+ * afetar os e-mails de conta.
+ */
+export const NOTIFICATION_CATEGORY_CUSTOMER_HANDOFF = 'conversation.customer_handoff';
+export const NOTIFICATION_TEMPLATE_CUSTOMER_HANDOFF = 'conversation.customer_handoff';
+
+/**
  * Anexo de e-mail.
  *
  * O teto e o do contrato (`EMAIL_ATTACHMENT_MAX_BYTES`, 25MB): Gmail e Outlook recusam acima, e o
