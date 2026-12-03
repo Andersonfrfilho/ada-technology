@@ -190,3 +190,28 @@ describe('environmentSchema (chave de cifra da infra)', () => {
     expect(issuePaths(rejected)).toContain('RAILWAY_API_TOKEN');
   });
 });
+
+describe('environmentSchema (PANEL_PUBLIC_URL)', () => {
+  test('vazia ou ausente passa e vira string vazia', () => {
+    const absent = parseEnvironment({ PANEL_PUBLIC_URL: '' });
+    expect(absent.success && absent.data.PANEL_PUBLIC_URL).toBe('');
+  });
+
+  test('URL valida passa', () => {
+    const result = parseEnvironment({ PANEL_PUBLIC_URL: 'https://painel.exemplo.test' });
+    expect(result.success && result.data.PANEL_PUBLIC_URL).toBe('https://painel.exemplo.test');
+  });
+
+  test('valor que nao e URL falha', () => {
+    expect(issuePaths(parseEnvironment({ PANEL_PUBLIC_URL: 'nao-e-url' }))).toContain('PANEL_PUBLIC_URL');
+  });
+
+  test.each(['javascript:alert(1)', 'ftp://painel.exemplo.test', 'data:text/html,x'])('recusa esquema que nao e http(s): %s', (value) => {
+    expect(issuePaths(parseEnvironment({ PANEL_PUBLIC_URL: value }))).toContain('PANEL_PUBLIC_URL');
+  });
+
+  test('aceita painel em subcaminho', () => {
+    const result = parseEnvironment({ PANEL_PUBLIC_URL: 'https://exemplo.test/painel' });
+    expect(result.success && result.data.PANEL_PUBLIC_URL).toBe('https://exemplo.test/painel');
+  });
+});

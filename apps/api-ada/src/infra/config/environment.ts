@@ -61,6 +61,19 @@ export const environmentSchema = z
      */
     PANEL_PASSWORD_CHANGE_URL: z.string().default(''),
 
+    /**
+     * Endereco publico do painel, base do botao "Abrir conversa" do e-mail de pedido de atendimento.
+     *
+     * Vazia, o e-mail sai sem o botao — capacidade por ausencia, como o `EMAIL_DRIVER`.
+     */
+    // Painel em subcaminho: o valor inclui o subcaminho (https://host/painel).
+    PANEL_PUBLIC_URL: z
+      .string()
+      .url()
+      .regex(/^https?:\/\//)
+      .or(z.literal(''))
+      .default(''),
+
     WHATSAPP_ENABLED: booleanFromString,
     WHATSAPP_PHONE_NUMBER_ID: z.string().default(''),
     WHATSAPP_BUSINESS_ACCOUNT_ID: z.string().default(''),

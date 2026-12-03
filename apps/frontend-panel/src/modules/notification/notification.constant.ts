@@ -35,6 +35,7 @@ export const NOTIFICATION_CATEGORIES: readonly NotificationCategoryOption[] = [
     label: 'Aviso de acesso',
     hint: 'Sai a cada login bem-sucedido. Desligar aqui nao afeta a redefinicao de senha.',
   },
+  { id: 'conversation.customer_handoff', label: 'Pedido de atendimento' },
 ];
 
 /** Envio de teste — rota do host, fora do `basePath` do modulo. */

@@ -45,6 +45,15 @@ export const NOTIFICATION_CATEGORY_LOGIN = 'auth.login_alert';
 export const NOTIFICATION_TEMPLATE_LOGIN_ALERT = 'auth.login_alert';
 
 /**
+ * Aviso interno de pedido de atendimento humano: o cliente pediu para falar com uma pessoa.
+ *
+ * Categoria propria, como a do aviso de login: a equipe liga e desliga o aviso em Roteamento sem
+ * afetar os e-mails de conta.
+ */
+export const NOTIFICATION_CATEGORY_CUSTOMER_HANDOFF = 'conversation.customer_handoff';
+export const NOTIFICATION_TEMPLATE_CUSTOMER_HANDOFF = 'conversation.customer_handoff';
+
+/**
  * Anexo de e-mail.
  *
  * O teto e o do contrato (`EMAIL_ATTACHMENT_MAX_BYTES`, 25MB): Gmail e Outlook recusam acima, e o
@@ -92,3 +101,122 @@ export const NOTIFICATION_QUEUE_NAME = 'notification-dispatch';
 
 /** Envio de teste de um template, para o proprio agente autenticado. */
 export const NOTIFICATION_TEMPLATE_TEST_PATH = '/v1/notifications/templates/:key/test';
+
+/** Mesmo formato de `{{campo}}` do renderer padrao do pacote. */
+export const EMAIL_TEMPLATE_PLACEHOLDER_PATTERN = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
+
+/** Variavel com este sufixo ja e HTML montado pelo sistema e entra sem escape (`email-templates.md` regra 4). */
+export const EMAIL_HTML_VARIABLE_SUFFIX = 'Html';
+
+/** Corpo com marcacao (`<b>`, `</p>`, `<!--`): so ele e tratado como e-mail HTML; sem tag segue como texto. */
+export const HTML_TAG_PATTERN = /<(?:\/?[a-z][^>]*|!--)>?/i;
+
+/** Alem do validador do layout: o que o modelo nunca pode ter (`email-templates.md` regra 3). */
+export const EMAIL_HTML_FORBIDDEN_PATTERNS: readonly { readonly label: string; readonly pattern: RegExp }[] = [
+  { label: 'script', pattern: /<script[\s>/]/i },
+  { label: 'atributo on*', pattern: /<[^>]*[\s"'/]on[a-z]+\s*=/i },
+  { label: 'javascript:', pattern: /<[^>]*javascript\s*:/i },
+  { label: 'iframe', pattern: /<iframe[\s>/]/i },
+  { label: 'form', pattern: /<form[\s>/]/i },
+  { label: 'object', pattern: /<object[\s>/]/i },
+  { label: 'embed', pattern: /<embed[\s>/]/i },
+  { label: 'base', pattern: /<base[\s>/]/i },
+  { label: 'svg', pattern: /<svg[\s>/]/i },
+  { label: 'meta http-equiv', pattern: /<meta\b[^>]*\shttp-equiv/i },
+];
+
+/** Tag de abertura, para olhar so atributos (texto solto como `href=` fora de tag nao conta). */
+export const EMAIL_HTML_OPENING_TAG_PATTERN = /<[a-z][^>]*>/gi;
+
+/** `href`/`src` com valor entre aspas ou sem aspas. */
+export const EMAIL_HTML_URL_ATTRIBUTE_PATTERN = /[\s"'/](?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+
+/** Valor de `href`/`src` ja sem entidades, espacos e controles: so estes inicios sao aceitos. */
+export const EMAIL_HTML_ALLOWED_URL_PATTERN = /^(?:https?:|mailto:|tel:|cid:|#)/;
+
+export const EMAIL_HTML_DANGEROUS_URL_SCHEMES = ['javascript:', 'vbscript:', 'data:'] as const;
+
+export const MAX_UNICODE_CODE_POINT = 0x10ffff;
+
+export const HTML_NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  middot: '·',
+  copy: '©',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
+};
+
+/** Texto do aviso de pedido de atendimento (`customerHandoffPayload.ts`). */
+export const CUSTOMER_HANDOFF_FALLBACK_NAME = 'Cliente sem nome';
+export const CUSTOMER_HANDOFF_NO_MESSAGES_TEXT = 'O cliente não escreveu mensagens de texto.';
+export const CUSTOMER_HANDOFF_MESSAGES_LIMIT = 20;
+export const CUSTOMER_HANDOFF_NAME_MAX_LENGTH = 80;
+export const CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH = 1000;
+export const CUSTOMER_HANDOFF_TRUNCATION_MARK = '…';
+export const CUSTOMER_HANDOFF_BUTTON_LABEL = 'Abrir conversa';
+export const CUSTOMER_HANDOFF_LOGO_ALT = 'Ada Technology';
+
+/** Mesma rota e chave de consulta que o painel usa para abrir uma conversa. */
+export const PANEL_CONVERSATIONS_PATH = '/conversas';
+export const PANEL_CONVERSATION_QUERY_KEY = 'conversa';
+
+export const CUSTOMER_HANDOFF_CHANNEL_LABEL = {
+  whatsapp: 'WhatsApp',
+  widget: 'Chat do site',
+} as const;
+
+export const CUSTOMER_HANDOFF_REASON_LABEL = {
+  contact_requested: 'pediu para falar com a equipe',
+  flow_action: 'escolheu falar com a equipe no fluxo',
+  out_of_flow: 'saiu do fluxo do robô',
+  repeated_fallback: 'o robô não entendeu as respostas',
+  unsupported_message: 'enviou áudio, foto ou documento',
+} as const;
+
+export const CUSTOMER_HANDOFF_COMPANY_SIZE_LABEL = {
+  solo: 'Autônomo',
+  pequena: 'Pequena',
+  media: 'Média',
+  grande: 'Grande',
+} as const;
+
+export const CUSTOMER_HANDOFF_URGENCY_LABEL = {
+  imediata: 'Imediata',
+  curto_prazo: 'Curto prazo',
+  pesquisando: 'Pesquisando',
+} as const;
+
+export const CUSTOMER_HANDOFF_DETAIL_LABEL = {
+  NAME: 'Nome',
+  PHONE: 'Telefone',
+  EMAIL: 'E-mail',
+  INTEREST: 'Interesse',
+  COMPANY: 'Empresa',
+  ROLE: 'Cargo',
+  SEGMENT: 'Ramo',
+  COMPANY_SIZE: 'Porte',
+  PAIN: 'Dor principal',
+  CURRENT_TOOLS: 'Ferramentas atuais',
+  URGENCY: 'Urgência',
+} as const;
+
+/** Janela do `dedupeKey` do aviso: o mesmo pedido repetido dentro dela nao gera outro e-mail ao admin. */
+export const CUSTOMER_HANDOFF_DEDUPE_WINDOW_MS = 10 * 60 * 1000;
+
+/** Maior que o limite exibido: o transcript traz bot e atendente, e o filtro de inbound corta antes de limitar. */
+export const CUSTOMER_HANDOFF_TRANSCRIPT_FETCH_LIMIT = 100;
+
+export const CUSTOMER_HANDOFF_LOG = {
+  SESSION_NOT_FOUND: 'Aviso de pedido de atendimento nao enviado: sessao nao encontrada',
+  NO_ACTIVE_ADMIN: 'Aviso de pedido de atendimento nao enviado: nenhum admin ativo',
+  SEND_FAILED: 'Aviso de pedido de atendimento nao enviado a um admin',
+  NOTIFY_FAILED: 'Aviso de pedido de atendimento falhou',
+  FLOW_GRAPH_UNAVAILABLE: 'Aviso de pedido de atendimento: grafo do fluxo indisponivel, interesse sai com o id da opcao',
+  EMAIL_DISABLED: 'Aviso de pedido de atendimento nao enviado: EMAIL_DRIVER desligado',
+} as const;

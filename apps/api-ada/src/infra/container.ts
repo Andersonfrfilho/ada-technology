@@ -27,6 +27,8 @@ import type {
   LoggerPort as NotificationLoggerPort,
   NotificationHooks,
 } from '@adatechnology/notification-contracts';
+import { createAdaTemplateRenderer } from '@/modules/notification/adaTemplateRenderer';
+import { createCustomerHandoffNotifier } from '@/modules/notification/customerHandoffNotifier';
 import { createLoginAlertNotifier } from '@/modules/notification/loginAlertNotifier';
 import { UploadNotificationAttachmentUseCase } from '@/modules/notification/uploadNotificationAttachment.use-case';
 import {
@@ -85,6 +87,7 @@ import { WidgetChannelAdapter } from '@/modules/channel/widget/WidgetChannelAdap
 import { AdvanceConversationUseCase } from '@/modules/conversation/advanceConversation.use-case';
 import { registerConversationFlowActions } from '@/modules/conversation/registerFlowActions';
 import { RequestHandoffUseCase } from '@/modules/conversation/requestHandoff.use-case';
+import type { NotifyHandoffParams } from '@/modules/conversation/types/conversation.types';
 import { CreateFlowGraphUseCase } from '@/modules/flow/createFlowGraph.use-case';
 import { DeleteFlowGraphUseCase } from '@/modules/flow/deleteFlowGraph.use-case';
 import { SaveFlowGraphUseCase } from '@/modules/flow/saveFlowGraph.use-case';
@@ -92,6 +95,7 @@ import type { FlowGraphPort } from '@/modules/flow/types/flow.types';
 import { DrizzlePanelConversationRepository } from '@/modules/panel/DrizzlePanelConversationRepository';
 import { DrizzlePanelLeadRepository } from '@/modules/panel/DrizzlePanelLeadRepository';
 import {
+  CUSTOMER_HANDOFF_LOG,
   NOTIFICATION_DEFAULT_LOCALE,
   NOTIFICATION_DEFAULT_TIMEZONE,
   NOTIFICATION_QUEUE_NAME,
@@ -285,6 +289,8 @@ const sessions = metaWhatsApp.conversations.repository;
 export const requestHandoff = new RequestHandoffUseCase({
   sessions,
   companyId: environment.ADA_COMPANY_ID,
+  // Declarada depois de `notificationModule` e alcancada por hoisting, como `notifyPasswordResetRequested`.
+  notifyHandoff: (params) => notifyCustomerHandoff(params),
 });
 
 export const advanceConversation = new AdvanceConversationUseCase({
@@ -603,6 +609,7 @@ export const notificationModule = createNotificationModule({
   },
   providers: {
     recipientResolver: notificationRecipientResolver,
+    templateRenderer: createAdaTemplateRenderer(),
     queue: notificationQueue,
     ...(emailDriver ? { channels: { email: emailDriver } } : {}),
     authContextResolver: notificationAuthResolver,
@@ -633,6 +640,22 @@ export const loginAlertNotifier = environment.PANEL_PASSWORD_CHANGE_URL
       logger: userLogger,
     })
   : undefined;
+
+/** Sem `EMAIL_DRIVER` nada seria enfileirado: so registra, uma vez por pedido de atendimento. */
+const customerHandoffNotifier = emailDriver
+  ? createCustomerHandoffNotifier({
+      sendNotification: notificationModule.useCases.sendNotification,
+      agents: agentRepository,
+      sessions,
+      transcript: new DrizzleTranscriptRepository(),
+      getFlowGraph: flows.get,
+      now: () => new Date(),
+      companyId: environment.ADA_COMPANY_ID,
+      panelPublicUrl: environment.PANEL_PUBLIC_URL,
+      logoUrl: environment.EMAIL_LOGO_URL,
+      logger: notificationLogger,
+    })
+  : async (): Promise<void> => notificationLogger.warn(CUSTOMER_HANDOFF_LOG.EMAIL_DISABLED);
 
 const passwordResetNotifier = createPasswordResetNotifier({
   module: notificationModule,
@@ -670,6 +693,11 @@ export const seedNotificationTemplates = new SeedNotificationTemplatesUseCase(
   notificationModule,
   environment.ADA_COMPANY_ID,
 );
+
+/** Ponte para o `RequestHandoffUseCase`, que e construido antes de `notificationModule`. */
+function notifyCustomerHandoff(params: NotifyHandoffParams): Promise<void> {
+  return customerHandoffNotifier(params);
+}
 
 /** Ponte para o hook do `user-module`, que e declarado antes deste ponto no arquivo. */
 function notifyPasswordResetRequested(event: PasswordResetRequestedEvent): Promise<void> {

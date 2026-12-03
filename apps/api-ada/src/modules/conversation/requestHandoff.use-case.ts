@@ -14,8 +14,10 @@ import type {
   RequestHandoffDependencies,
   RequestHandoffParams,
 } from '@/modules/conversation/types/conversation.types';
+import { resolveSourceChannel } from '@/modules/channel/sourceChannel.util';
 import { SESSION_MODE } from '@/shared/constants/domain.constant';
 import { logger } from '@/shared/logger';
+import { maskPhoneNumber } from '@/shared/redaction';
 
 const SOURCE = 'RequestHandoffUseCase';
 
@@ -28,8 +30,8 @@ const SOURCE = 'RequestHandoffUseCase';
 export class RequestHandoffUseCase {
   constructor(private readonly dependencies: RequestHandoffDependencies) {}
 
-  async execute({ whatsappNumber, channel, reason }: RequestHandoffParams): Promise<void> {
-    const { sessions, companyId } = this.dependencies;
+  async execute({ whatsappNumber, channel, reason, context }: RequestHandoffParams): Promise<void> {
+    const { sessions, companyId, notifyHandoff } = this.dependencies;
 
     await sessions.requestHuman(companyId, whatsappNumber);
 
@@ -41,10 +43,23 @@ export class RequestHandoffUseCase {
     // retomar uma pergunta que a pessoa ja respondeu por escrito para o humano.
     await sessions.setFlowPosition(companyId, whatsappNumber, null, null);
 
-    await sessions.patchContext(companyId, whatsappNumber, { [HANDOFF_REASON_CONTEXT_KEY]: reason });
+    await sessions.patchContext(companyId, whatsappNumber, { ...context, [HANDOFF_REASON_CONTEXT_KEY]: reason });
 
     await channel.sendText(whatsappNumber, CONVERSATION_MESSAGE.HANDOFF);
 
-    logger.info({ source: SOURCE, message: 'conversation handed off', meta: { whatsappNumber, reason } });
+    logger.info({
+      source: SOURCE,
+      message: 'conversation handed off',
+      meta: { whatsappNumberMasked: maskPhoneNumber(whatsappNumber), reason },
+    });
+
+    // Sem await: fila pendurada (Redis fora) nao pode travar o webhook nem provocar reentrega da Meta.
+    notifyHandoff({ whatsappNumber, channel: resolveSourceChannel(channel), reason }).catch((error: unknown) => {
+      logger.warn({
+        source: SOURCE,
+        message: 'handoff notification failed',
+        meta: { errorName: error instanceof Error ? error.name : typeof error },
+      });
+    });
   }
 }

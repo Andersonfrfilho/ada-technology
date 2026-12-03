@@ -24,14 +24,17 @@ export function registerConversationFlowActions({
   const handoffHandler = async ({
     session,
     channel,
+    context,
   }: {
     readonly session: { readonly whatsappNumber: string };
+    readonly context: Readonly<Record<string, unknown>>;
     readonly channel: Parameters<typeof requestHandoff.execute>[0]['channel'];
   }): Promise<void> => {
     await requestHandoff.execute({
       whatsappNumber: session.whatsappNumber,
       channel,
       reason: HANDOFF_REASON.FLOW_ACTION,
+      context,
     });
   };
 
