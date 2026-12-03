@@ -92,3 +92,30 @@ export const NOTIFICATION_QUEUE_NAME = 'notification-dispatch';
 
 /** Envio de teste de um template, para o proprio agente autenticado. */
 export const NOTIFICATION_TEMPLATE_TEST_PATH = '/v1/notifications/templates/:key/test';
+
+/** Mesmo formato de `{{campo}}` do renderer padrao do pacote. */
+export const EMAIL_TEMPLATE_PLACEHOLDER_PATTERN = /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g;
+
+/** Variavel com este sufixo ja e HTML montado pelo sistema e entra sem escape (`email-templates.md` regra 4). */
+export const EMAIL_HTML_VARIABLE_SUFFIX = 'Html';
+
+/** Corpo com marcacao (`<b>`, `</p>`, `<!--`): so ele e tratado como e-mail HTML; sem tag segue como texto. */
+export const HTML_TAG_PATTERN = /<(?:\/?[a-z][^>]*|!--)>?/i;
+
+/** Alem do validador do layout: o que o modelo nunca pode ter (`email-templates.md` regra 3). */
+export const EMAIL_HTML_FORBIDDEN_PATTERNS: readonly { readonly label: string; readonly pattern: RegExp }[] = [
+  { label: 'script', pattern: /<script[\s>/]/i },
+  { label: 'atributo on*', pattern: /<[^>]*\son[a-z]+\s*=/i },
+  { label: 'javascript:', pattern: /<[^>]*javascript\s*:/i },
+  { label: 'iframe', pattern: /<iframe[\s>/]/i },
+  { label: 'form', pattern: /<form[\s>/]/i },
+];
+
+export const HTML_NAMED_ENTITIES: Readonly<Record<string, string>> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
