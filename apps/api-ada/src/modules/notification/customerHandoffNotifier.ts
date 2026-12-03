@@ -6,6 +6,7 @@
  * strictly prohibited without prior written permission from Ada Technology.
  */
 
+import { DEFAULT_FLOW_KEY } from '@/modules/conversation/conversation.constant';
 import { buildCustomerHandoffPayload } from '@/modules/notification/customerHandoffPayload';
 import {
   CUSTOMER_HANDOFF_DEDUPE_WINDOW_MS,
@@ -19,7 +20,7 @@ import type {
   NotifyCustomerHandoffParams,
 } from '@/modules/notification/types/customerHandoff.types';
 import { NotificationEmailTemplateInvalidError } from '@/modules/notification/notificationEmailTemplate.error';
-import { AGENT_ROLE } from '@/shared/constants/domain.constant';
+import { AGENT_ROLE, LEAD_CONTEXT_KEY } from '@/shared/constants/domain.constant';
 
 /**
  * Avisa por e-mail os admins ativos de que um cliente pediu atendimento humano.
@@ -85,6 +86,7 @@ async function sendToAdmins(
     sessionId: session.id,
     panelPublicUrl: dependencies.panelPublicUrl,
     logoUrl: dependencies.logoUrl,
+    interestTitles: await readInterestTitles(dependencies),
   });
   const dedupeWindow = Math.floor(requestedAt.getTime() / CUSTOMER_HANDOFF_DEDUPE_WINDOW_MS);
 
@@ -109,6 +111,18 @@ async function sendToAdmins(
       ...describeFailure(result.reason),
     });
   });
+}
+
+// Falha ao ler o grafo nao pode impedir o aviso: o interesse so cai no id da opcao.
+async function readInterestTitles({ getFlowGraph, companyId, logger }: CustomerHandoffNotifierDependencies): Promise<ReadonlyMap<string, string>> {
+  try {
+    const graph = await getFlowGraph.execute({ companyId, key: DEFAULT_FLOW_KEY });
+    const interestNodes = Object.values(graph?.nodes ?? {}).filter((node) => node.contextKey === LEAD_CONTEXT_KEY.INTEREST);
+    return new Map(interestNodes.flatMap((node) => node.options ?? []));
+  } catch (error) {
+    logger.warn(CUSTOMER_HANDOFF_LOG.FLOW_GRAPH_UNAVAILABLE, { companyId, error: describeError(error) });
+    return new Map();
+  }
 }
 
 function describeError(error: unknown): string {

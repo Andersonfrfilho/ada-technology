@@ -648,6 +648,7 @@ const customerHandoffNotifier = emailDriver
       agents: agentRepository,
       sessions,
       transcript: new DrizzleTranscriptRepository(),
+      getFlowGraph: flows.get,
       now: () => new Date(),
       companyId: environment.ADA_COMPANY_ID,
       panelPublicUrl: environment.PANEL_PUBLIC_URL,

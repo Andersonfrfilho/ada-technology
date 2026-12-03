@@ -11,6 +11,7 @@ import { describe, expect, it } from 'bun:test';
 import type { SendNotificationParams } from '@adatechnology/notification-contracts';
 
 import { NotificationEmailTemplateInvalidError } from '@/modules/notification/notificationEmailTemplate.error';
+import { DEFAULT_FLOW_KEY } from '@/modules/conversation/conversation.constant';
 import { createCustomerHandoffNotifier } from '@/modules/notification/customerHandoffNotifier';
 import {
   NOTIFICATION_CATEGORY_CUSTOMER_HANDOFF,
@@ -67,6 +68,7 @@ function build(overrides: Overrides = {}) {
           },
         ] as never,
     },
+    getFlowGraph: { execute: async () => undefined },
     now: () => currentNow,
     companyId: 'company-1',
     panelPublicUrl: 'https://painel.exemplo.com.br',
@@ -171,6 +173,44 @@ describe('createCustomerHandoffNotifier', () => {
     await notifier(PARAMS);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]?.meta?.reasons).toBe('Modelo de e-mail invalido: iframe');
+  });
+
+  it('interesse sai com o titulo da opcao do grafo publicado', async () => {
+    const requested: { companyId: string; key: string }[] = [];
+    const { notifier, sent } = build({
+      sessions: {
+        getContext: async () => ({ id: SESSION_ID, context: { [LEAD_CONTEXT_KEY.INTEREST]: 'pessoa' } }),
+      },
+      getFlowGraph: {
+        execute: async (params) => {
+          requested.push(params);
+          return {
+            nodes: {
+              outro: { contextKey: 'leadName', options: [['pessoa', 'Errado']] },
+              menu: { contextKey: LEAD_CONTEXT_KEY.INTEREST, options: [['pessoa', '🙋 Falar com o time']] },
+            },
+          };
+        },
+      },
+    });
+    await notifier(PARAMS);
+    expect(requested).toEqual([{ companyId: 'company-1', key: DEFAULT_FLOW_KEY }]);
+    expect(String(sent[0]?.payload?.customerDetailsHtml)).toContain('🙋 Falar com o time');
+    expect(String(sent[0]?.payload?.customerDetailsHtml)).not.toContain('Errado');
+  });
+
+  it('falha ao ler o grafo nao impede o aviso: cai no id da opcao', async () => {
+    const { notifier, sent, warnings } = build({
+      sessions: {
+        getContext: async () => ({ id: SESSION_ID, context: { [LEAD_CONTEXT_KEY.INTEREST]: 'pessoa' } }),
+      },
+      getFlowGraph: { execute: async () => Promise.reject(new Error(`boom ${PHONE}`)) },
+    });
+    await notifier(PARAMS);
+    expect(sent).toHaveLength(2);
+    expect(String(sent[0]?.payload?.customerDetailsHtml)).toContain('>pessoa<');
+    expect(warnings).toHaveLength(1);
+    expect(JSON.stringify(warnings)).not.toContain(PHONE);
   });
 
   it('erro de leitura (agentes, sessao, transcript) vira warn e nao lanca', async () => {

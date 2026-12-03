@@ -20,8 +20,11 @@ import {
   CUSTOMER_HANDOFF_FALLBACK_NAME,
   CUSTOMER_HANDOFF_LOGO_ALT,
   CUSTOMER_HANDOFF_MESSAGES_LIMIT,
+  CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH,
+  CUSTOMER_HANDOFF_NAME_MAX_LENGTH,
   CUSTOMER_HANDOFF_NO_MESSAGES_TEXT,
   CUSTOMER_HANDOFF_REASON_LABEL,
+  CUSTOMER_HANDOFF_TRUNCATION_MARK,
   CUSTOMER_HANDOFF_URGENCY_LABEL,
   NOTIFICATION_DEFAULT_LOCALE,
   NOTIFICATION_DEFAULT_TIMEZONE,
@@ -49,12 +52,12 @@ export function buildCustomerHandoffPayload(params: BuildCustomerHandoffPayloadP
   const { sessionContext, channel, reason, requestedAt } = params;
 
   return {
-    customerName: readText(sessionContext[LEAD_CONTEXT_KEY.NAME]) ?? CUSTOMER_HANDOFF_FALLBACK_NAME,
+    customerName: truncate(readText(sessionContext[LEAD_CONTEXT_KEY.NAME]) ?? CUSTOMER_HANDOFF_FALLBACK_NAME, CUSTOMER_HANDOFF_NAME_MAX_LENGTH),
     channelLabel: CUSTOMER_HANDOFF_CHANNEL_LABEL[channel],
     requestedAt: `${formatDate(requestedAt)} às ${formatTime(requestedAt)}`,
     reasonLabel: CUSTOMER_HANDOFF_REASON_LABEL[reason],
     logoHtml: renderLogo(params.logoUrl),
-    customerDetailsHtml: renderDetails(sessionContext),
+    customerDetailsHtml: renderDetails(sessionContext, params.interestTitles),
     customerMessagesHtml: renderMessages(params.messages),
     conversationButtonHtml: renderConversationButton(params),
   };
@@ -66,6 +69,10 @@ function readText(value: unknown): string | undefined {
   return trimmed === '' ? undefined : trimmed;
 }
 
+function truncate(text: string, maxLength: number): string {
+  return text.length <= maxLength ? text : `${text.slice(0, maxLength - CUSTOMER_HANDOFF_TRUNCATION_MARK.length)}${CUSTOMER_HANDOFF_TRUNCATION_MARK}`;
+}
+
 function readSignals(sessionContext: Readonly<Record<string, unknown>>): LeadSignals {
   const parsed = leadSignalsSchema.safeParse(sessionContext[LEAD_SIGNALS_CONTEXT_KEY]);
   return parsed.success ? parsed.data : {};
@@ -75,14 +82,18 @@ function labelOf(labels: Readonly<Record<string, string>>, key: string | undefin
   return key === undefined ? undefined : (labels[key] ?? key);
 }
 
-function renderDetails(sessionContext: Readonly<Record<string, unknown>>): string {
+function renderDetails(
+  sessionContext: Readonly<Record<string, unknown>>,
+  interestTitles: ReadonlyMap<string, string> = new Map(),
+): string {
   const signals = readSignals(sessionContext);
   const label = CUSTOMER_HANDOFF_DETAIL_LABEL;
+  const interest = readText(sessionContext[LEAD_CONTEXT_KEY.INTEREST]);
   const rows: readonly DetailRow[] = [
     [label.NAME, readText(sessionContext[LEAD_CONTEXT_KEY.NAME])],
     [label.PHONE, readText(sessionContext[LEAD_CONTEXT_KEY.PHONE]) ?? readText(sessionContext[LEAD_CONTEXT_KEY.CONTACT])],
     [label.EMAIL, readText(sessionContext[LEAD_CONTEXT_KEY.EMAIL])],
-    [label.INTEREST, readText(sessionContext[LEAD_CONTEXT_KEY.INTEREST])],
+    [label.INTEREST, interest === undefined ? undefined : (interestTitles.get(interest) ?? interest)],
     [label.COMPANY, signals.company],
     [label.ROLE, signals.role],
     [label.SEGMENT, signals.segment],
@@ -121,7 +132,7 @@ function renderMessages(messages: readonly MessageRow[]): string {
 }
 
 function renderMessage(row: MessageRow): string {
-  const text = escapeTemplateHtml(row.content ?? '').replace(/\r\n|\r|\n/g, '<br>');
+  const text = escapeTemplateHtml(truncate(row.content ?? '', CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH)).replace(/\r\n|\r|\n/g, '<br>');
   return `<p style="margin:0 0 12px;"><span style="font-size:12px;color:${EMAIL_PALETTE.MUTED};">${formatDate(row.createdAt)} ${formatTime(row.createdAt)}</span><br>${text}</p>`;
 }
 

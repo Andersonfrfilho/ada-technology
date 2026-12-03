@@ -24,6 +24,8 @@ export type BuildCustomerHandoffPayloadParams = {
   readonly panelPublicUrl: string;
   /** Vazio quando nao ha `EMAIL_LOGO_URL`: o cabecalho cai na marca tipografica. */
   readonly logoUrl: string;
+  /** id da opcao do fluxo -> titulo; sem entrada o interesse sai com o proprio id. */
+  readonly interestTitles?: ReadonlyMap<string, string>;
 };
 
 /** As variaveis do modelo `customerHandoff.html`; as terminadas em `Html` entram sem escape. */
@@ -58,6 +60,17 @@ export type CustomerHandoffNotifierDependencies = {
     ): Promise<{ readonly id: string; readonly context: Record<string, unknown> } | undefined>;
   };
   readonly transcript: TranscriptRepositoryInterface;
+  /** `flows.get` do `meta-whatsapp-module`: so o necessario para achar os titulos das opcoes. */
+  readonly getFlowGraph: {
+    execute(params: { companyId: string; key: string }): Promise<
+      | {
+          readonly nodes: Readonly<
+            Record<string, { readonly contextKey?: string; readonly options?: readonly (readonly [string, string])[] }>
+          >;
+        }
+      | undefined
+    >;
+  };
   readonly now: () => Date;
   readonly companyId: string;
   readonly panelPublicUrl: string;

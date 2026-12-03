@@ -60,6 +60,29 @@ describe('buildCustomerHandoffPayload', () => {
     expect(build().customerName).toBe('Cliente sem nome');
   });
 
+  it('interesse mostra o titulo da opcao do fluxo; id sem titulo fica como esta', () => {
+    const interestTitles = new Map([['pessoa', '🙋 Falar com o time']]);
+    const titled = build({ sessionContext: { [LEAD_CONTEXT_KEY.INTEREST]: 'pessoa' }, interestTitles });
+    expect(titled.customerDetailsHtml).toContain('🙋 Falar com o time');
+    expect(titled.customerDetailsHtml).not.toContain('>pessoa<');
+
+    const untitled = build({ sessionContext: { [LEAD_CONTEXT_KEY.INTEREST]: 'outro' }, interestTitles });
+    expect(untitled.customerDetailsHtml).toContain('>outro<');
+  });
+
+  it('nome com mais de 80 caracteres e cortado em 80 com reticencias', () => {
+    const long = build({ sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'a'.repeat(200) } });
+    expect(long.customerName).toBe(`${'a'.repeat(79)}…`);
+    expect(long.customerName).toHaveLength(80);
+    expect(build({ sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'a'.repeat(80) } }).customerName).toBe('a'.repeat(80));
+  });
+
+  it('mensagem com mais de 1000 caracteres e cortada em 1000 com reticencias', () => {
+    const { customerMessagesHtml } = build({ messages: [message({ content: 'b'.repeat(5000) })] });
+    expect(customerMessagesHtml).toContain(`${'b'.repeat(999)}…`);
+    expect(customerMessagesHtml).not.toContain('b'.repeat(1000));
+  });
+
   it('campo ausente ou vazio nao gera linha', () => {
     const { customerDetailsHtml } = build({
       sessionContext: { [LEAD_CONTEXT_KEY.NAME]: 'Maria', [LEAD_CONTEXT_KEY.EMAIL]: '  ' },

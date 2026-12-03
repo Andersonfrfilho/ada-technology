@@ -156,6 +156,9 @@ export const HTML_NAMED_ENTITIES: Readonly<Record<string, string>> = {
 export const CUSTOMER_HANDOFF_FALLBACK_NAME = 'Cliente sem nome';
 export const CUSTOMER_HANDOFF_NO_MESSAGES_TEXT = 'O cliente não escreveu mensagens de texto.';
 export const CUSTOMER_HANDOFF_MESSAGES_LIMIT = 20;
+export const CUSTOMER_HANDOFF_NAME_MAX_LENGTH = 80;
+export const CUSTOMER_HANDOFF_MESSAGE_MAX_LENGTH = 1000;
+export const CUSTOMER_HANDOFF_TRUNCATION_MARK = '…';
 export const CUSTOMER_HANDOFF_BUTTON_LABEL = 'Abrir conversa';
 export const CUSTOMER_HANDOFF_LOGO_ALT = 'Ada Technology';
 
@@ -214,5 +217,6 @@ export const CUSTOMER_HANDOFF_LOG = {
   NO_ACTIVE_ADMIN: 'Aviso de pedido de atendimento nao enviado: nenhum admin ativo',
   SEND_FAILED: 'Aviso de pedido de atendimento nao enviado a um admin',
   NOTIFY_FAILED: 'Aviso de pedido de atendimento falhou',
+  FLOW_GRAPH_UNAVAILABLE: 'Aviso de pedido de atendimento: grafo do fluxo indisponivel, interesse sai com o id da opcao',
   EMAIL_DISABLED: 'Aviso de pedido de atendimento nao enviado: EMAIL_DRIVER desligado',
 } as const;
