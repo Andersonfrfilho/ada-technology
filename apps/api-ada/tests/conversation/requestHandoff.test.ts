@@ -1,0 +1,88 @@
+/**
+ * Copyright (c) 2026 Ada Technology. All rights reserved.
+ *
+ * This source code is proprietary and confidential. Unauthorized copying,
+ * modification, distribution, or use of this file, via any medium, is
+ * strictly prohibited without prior written permission from Ada Technology.
+ */
+
+import { describe, expect, test } from 'bun:test';
+
+import type { ChannelAdapterInterface } from '@adatechnology/meta-whatsapp-contracts';
+import type { SessionRepository } from '@adatechnology/meta-whatsapp-module';
+
+import { RequestHandoffUseCase } from '@/modules/conversation/requestHandoff.use-case';
+import type { NotifyHandoffParams } from '@/modules/conversation/types/conversation.types';
+import { CONVERSATION_CHANNEL, HANDOFF_REASON } from '@/shared/constants/domain.constant';
+
+const COMPANY_ID = 'company-1';
+const WHATSAPP_NUMBER = '5511999990000';
+
+function buildHarness(options: { readonly channelKind?: string; readonly notifyError?: Error } = {}) {
+  const calls: string[] = [];
+  const notifications: NotifyHandoffParams[] = [];
+
+  const sessions = {
+    requestHuman: async () => void calls.push('requestHuman'),
+    setMode: async () => void calls.push('setMode'),
+    setFlowPosition: async () => void calls.push('setFlowPosition'),
+    patchContext: async () => void calls.push('patchContext'),
+  } as unknown as SessionRepository;
+
+  const channel = {
+    ...(options.channelKind ? { channelKind: options.channelKind } : {}),
+    sendText: async () => void calls.push('sendText'),
+  } as unknown as ChannelAdapterInterface;
+
+  const useCase = new RequestHandoffUseCase({
+    sessions,
+    companyId: COMPANY_ID,
+    notifyHandoff: async (params) => {
+      calls.push('notifyHandoff');
+      notifications.push(params);
+      if (options.notifyError) throw options.notifyError;
+    },
+  });
+
+  return { useCase, channel, calls, notifications };
+}
+
+describe('RequestHandoffUseCase / notifyHandoff', () => {
+  test('avisa com numero, canal whatsapp e motivo', async () => {
+    const { useCase, channel, notifications } = buildHarness();
+
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.OUT_OF_FLOW });
+
+    expect(notifications).toEqual([
+      { whatsappNumber: WHATSAPP_NUMBER, channel: CONVERSATION_CHANNEL.WHATSAPP, reason: HANDOFF_REASON.OUT_OF_FLOW },
+    ]);
+  });
+
+  test('resolve o canal widget pelo adapter', async () => {
+    const { useCase, channel, notifications } = buildHarness({ channelKind: CONVERSATION_CHANNEL.WIDGET });
+
+    await useCase.execute({ whatsappNumber: 'visitor-1', channel, reason: HANDOFF_REASON.CONTACT_REQUESTED });
+
+    expect(notifications[0]?.channel).toBe(CONVERSATION_CHANNEL.WIDGET);
+    expect(notifications[0]?.reason).toBe(HANDOFF_REASON.CONTACT_REQUESTED);
+  });
+
+  test('avisa depois de responder ao cliente', async () => {
+    const { useCase, channel, calls } = buildHarness();
+
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION });
+
+    expect(calls.indexOf('sendText')).toBeGreaterThan(calls.indexOf('setMode'));
+    expect(calls.indexOf('notifyHandoff')).toBeGreaterThan(calls.indexOf('sendText'));
+  });
+
+  test('aviso que falha nao desfaz o handoff: modo trocado e cliente ja respondido', async () => {
+    const { useCase, channel, calls } = buildHarness({ notifyError: new Error('falha do aviso') });
+
+    await useCase
+      .execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION })
+      .catch(() => undefined);
+
+    expect(calls).toEqual(['requestHuman', 'setMode', 'setFlowPosition', 'patchContext', 'sendText', 'notifyHandoff']);
+  });
+});

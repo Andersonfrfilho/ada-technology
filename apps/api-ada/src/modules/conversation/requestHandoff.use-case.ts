@@ -14,6 +14,7 @@ import type {
   RequestHandoffDependencies,
   RequestHandoffParams,
 } from '@/modules/conversation/types/conversation.types';
+import { resolveSourceChannel } from '@/modules/channel/sourceChannel.util';
 import { SESSION_MODE } from '@/shared/constants/domain.constant';
 import { logger } from '@/shared/logger';
 
@@ -29,7 +30,7 @@ export class RequestHandoffUseCase {
   constructor(private readonly dependencies: RequestHandoffDependencies) {}
 
   async execute({ whatsappNumber, channel, reason }: RequestHandoffParams): Promise<void> {
-    const { sessions, companyId } = this.dependencies;
+    const { sessions, companyId, notifyHandoff } = this.dependencies;
 
     await sessions.requestHuman(companyId, whatsappNumber);
 
@@ -44,6 +45,9 @@ export class RequestHandoffUseCase {
     await sessions.patchContext(companyId, whatsappNumber, { [HANDOFF_REASON_CONTEXT_KEY]: reason });
 
     await channel.sendText(whatsappNumber, CONVERSATION_MESSAGE.HANDOFF);
+
+    // Depois da resposta: o cliente nunca espera pelo e-mail dos admins.
+    await notifyHandoff({ whatsappNumber, channel: resolveSourceChannel(channel), reason });
 
     logger.info({ source: SOURCE, message: 'conversation handed off', meta: { whatsappNumber, reason } });
   }

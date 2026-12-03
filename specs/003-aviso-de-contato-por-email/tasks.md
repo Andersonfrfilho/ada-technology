@@ -34,7 +34,7 @@ commit isolado + linha em `evidence.md`. Branch: `feat/aviso-de-contato-por-emai
   escapadas; só inbound do cliente; limite de 20; rótulos em pt-BR para canal e motivo.
 - [x] **T2.2 Notificador (TDD).** Um envio por admin ativo; agente comum não recebe; inativo não recebe; sem admin →
   `warn`; erro do módulo → `warn` sem PII e sem lançar; mesmo `dedupeKey` na janela de 10 min.
-- [ ] **T2.3 Gatilho e ligação.** Porta `notifyHandoff` no `RequestHandoffUseCase`, ligação no `container.ts`,
+- [x] **T2.3 Gatilho e ligação.** Porta `notifyHandoff` no `RequestHandoffUseCase`, ligação no `container.ts`,
   `PANEL_PUBLIC_URL` no `environment.ts` e no `envs/`. Teste: handoff chama o aviso depois de responder ao cliente;
   aviso lançando não impede a resposta.
 - [ ] **T2.4 Log sem PII.** Trocar o `whatsappNumber` cru do `logger.info` do handoff pela máscara de

@@ -26,7 +26,7 @@ import type {
   ConversationOutcome,
 } from '@/modules/conversation/conversation.constant';
 import type { RequestHandoffUseCase } from '@/modules/conversation/requestHandoff.use-case';
-import type { HandoffReason } from '@/shared/constants/domain.constant';
+import type { ConversationChannel, HandoffReason } from '@/shared/constants/domain.constant';
 
 export type ValidateFlowAnswerParams = {
   readonly node: FlowNodeData;
@@ -45,9 +45,17 @@ export type PresentFlowNodeParams = {
   readonly isRepeat?: boolean;
 };
 
+export type NotifyHandoffParams = {
+  readonly whatsappNumber: string;
+  readonly channel: ConversationChannel;
+  readonly reason: HandoffReason;
+};
+
 export type RequestHandoffDependencies = {
   readonly sessions: SessionRepository;
   readonly companyId: string;
+  /** Contrato: nunca rejeita (o notificador captura e loga); o handoff ja esta gravado quando ele roda. */
+  readonly notifyHandoff: (params: NotifyHandoffParams) => Promise<void>;
 };
 
 export type RequestHandoffParams = {

@@ -38,7 +38,7 @@ beforeEach(() => {
 
   const sessions = asSessionRepository(repository);
   const interpreter = new FlowInterpreter();
-  const requestHandoff = new RequestHandoffUseCase({ sessions, companyId: COMPANY_ID });
+  const requestHandoff = new RequestHandoffUseCase({ sessions, companyId: COMPANY_ID, notifyHandoff: async () => undefined });
 
   registerConversationFlowActions({ registry: interpreter, requestHandoff });
 
@@ -184,7 +184,11 @@ describe('AdvanceConversationUseCase', () => {
       sessions: asSessionRepository(repository),
       getFlowGraph: fakeGetFlowGraph({ [ATENDIMENTO_GRAPH.key]: ATENDIMENTO_GRAPH }),
       interpreter: new FlowInterpreter(),
-      requestHandoff: new RequestHandoffUseCase({ sessions: asSessionRepository(repository), companyId: COMPANY_ID }),
+      requestHandoff: new RequestHandoffUseCase({
+        sessions: asSessionRepository(repository),
+        companyId: COMPANY_ID,
+        notifyHandoff: async () => undefined,
+      }),
       settings: fakeSettings('   '),
       companyId: COMPANY_ID,
       startState: 'start',
@@ -202,7 +206,11 @@ describe('AdvanceConversationUseCase', () => {
       sessions: asSessionRepository(repository),
       getFlowGraph: fakeGetFlowGraph({ [NOME_PRIMEIRO_GRAPH.key]: NOME_PRIMEIRO_GRAPH }),
       interpreter: new FlowInterpreter(),
-      requestHandoff: new RequestHandoffUseCase({ sessions: asSessionRepository(repository), companyId: COMPANY_ID }),
+      requestHandoff: new RequestHandoffUseCase({
+        sessions: asSessionRepository(repository),
+        companyId: COMPANY_ID,
+        notifyHandoff: async () => undefined,
+      }),
       settings: fakeSettings(),
       companyId: COMPANY_ID,
       startState: 'start',
@@ -225,7 +233,11 @@ describe('AdvanceConversationUseCase', () => {
       sessions: asSessionRepository(repository),
       getFlowGraph: fakeGetFlowGraph({}),
       interpreter: new FlowInterpreter(),
-      requestHandoff: new RequestHandoffUseCase({ sessions: asSessionRepository(repository), companyId: COMPANY_ID }),
+      requestHandoff: new RequestHandoffUseCase({
+        sessions: asSessionRepository(repository),
+        companyId: COMPANY_ID,
+        notifyHandoff: async () => undefined,
+      }),
       settings: fakeSettings(),
       companyId: COMPANY_ID,
       startState: 'start',

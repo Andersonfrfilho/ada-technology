@@ -191,4 +191,5 @@ export const CUSTOMER_HANDOFF_LOG = {
   NO_ACTIVE_ADMIN: 'Aviso de pedido de atendimento nao enviado: nenhum admin ativo',
   SEND_FAILED: 'Aviso de pedido de atendimento nao enviado a um admin',
   NOTIFY_FAILED: 'Aviso de pedido de atendimento falhou',
+  EMAIL_DISABLED: 'Aviso de pedido de atendimento nao enviado: EMAIL_DRIVER desligado',
 } as const;
