@@ -56,20 +56,22 @@ describe('DEFAULT_FLOW_GRAPH', () => {
    * Pedir WhatsApp e e-mail a quem ainda esta lendo o menu custa a conversa: e por isso que os dois
    * nos ficam atras do "sim, quero falar", e nao na abertura ao lado do nome.
    */
-  test('pede WhatsApp e e-mail so depois de aceitar falar com o time', () => {
-    const contactKeys: readonly string[] = [LEAD_CONTEXT_KEY.PHONE, LEAD_CONTEXT_KEY.EMAIL];
-
+  test('pede um contato (WhatsApp ou e-mail) so depois de aceitar falar com o time', () => {
     // Quem chega ao no de contato so chega escolhendo uma opcao — nunca por `next` direto.
     const predecessors = Object.values(NODES).filter((node) =>
-      targetsOf(node).some((target) => NODES[target]?.contextKey === LEAD_CONTEXT_KEY.PHONE),
+      targetsOf(node).some((target) => NODES[target]?.contextKey === LEAD_CONTEXT_KEY.CONTACT),
     );
 
     expect(predecessors.length).toBeGreaterThan(0);
     expect(predecessors.every((node) => typeof node.next === 'object')).toBe(true);
+    expect(reachableContextKeys(DEFAULT_FLOW_GRAPH.startNodeId)).toContain(LEAD_CONTEXT_KEY.CONTACT);
+  });
 
-    for (const key of contactKeys) {
-      expect(reachableContextKeys(DEFAULT_FLOW_GRAPH.startNodeId)).toContain(key);
-    }
+  test('o contato e uma pergunta so, que leva direto ao atendente', () => {
+    const contactNodes = Object.values(NODES).filter((node) => node.contextKey === LEAD_CONTEXT_KEY.CONTACT);
+    expect(contactNodes).toHaveLength(1);
+    const target = contactNodes[0]?.next;
+    expect(typeof target === 'string' ? NODES[target]?.type : undefined).toBe('action');
   });
 
   /**
