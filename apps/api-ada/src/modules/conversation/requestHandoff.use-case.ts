@@ -53,7 +53,13 @@ export class RequestHandoffUseCase {
       meta: { whatsappNumberMasked: maskPhoneNumber(whatsappNumber), reason },
     });
 
-    // Depois da resposta: o cliente nunca espera pelo e-mail dos admins.
-    await notifyHandoff({ whatsappNumber, channel: resolveSourceChannel(channel), reason });
+    // Sem await: fila pendurada (Redis fora) nao pode travar o webhook nem provocar reentrega da Meta.
+    notifyHandoff({ whatsappNumber, channel: resolveSourceChannel(channel), reason }).catch((error: unknown) => {
+      logger.warn({
+        source: SOURCE,
+        message: 'handoff notification failed',
+        meta: { errorName: error instanceof Error ? error.name : typeof error },
+      });
+    });
   }
 }

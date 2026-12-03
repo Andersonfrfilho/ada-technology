@@ -19,7 +19,9 @@ import { logger } from '@/shared/logger';
 const COMPANY_ID = 'company-1';
 const WHATSAPP_NUMBER = '5511999990000';
 
-function buildHarness(options: { readonly channelKind?: string; readonly notifyError?: Error } = {}) {
+function buildHarness(
+  options: { readonly channelKind?: string; readonly notifyError?: Error; readonly isNotifyPending?: boolean } = {},
+) {
   const calls: string[] = [];
   const notifications: NotifyHandoffParams[] = [];
   const patches: Record<string, unknown>[] = [];
@@ -45,6 +47,7 @@ function buildHarness(options: { readonly channelKind?: string; readonly notifyE
     notifyHandoff: async (params) => {
       calls.push('notifyHandoff');
       notifications.push(params);
+      if (options.isNotifyPending) return new Promise<void>(() => undefined);
       if (options.notifyError) throw options.notifyError;
     },
   });
@@ -84,11 +87,31 @@ describe('RequestHandoffUseCase / notifyHandoff', () => {
   test('aviso que falha nao desfaz o handoff: modo trocado e cliente ja respondido', async () => {
     const { useCase, channel, calls } = buildHarness({ notifyError: new Error('falha do aviso') });
 
-    await useCase
-      .execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION })
-      .catch(() => undefined);
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION });
 
     expect(calls).toEqual(['requestHuman', 'setMode', 'setFlowPosition', 'patchContext', 'sendText', 'notifyHandoff']);
+  });
+
+  test('execute resolve mesmo com aviso que nunca resolve (Redis pendurado nao trava o webhook)', async () => {
+    const { useCase, channel, notifications } = buildHarness({ isNotifyPending: true });
+
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION });
+
+    expect(notifications).toHaveLength(1);
+  });
+
+  test('aviso que rejeita vira warn so com o nome do erro, sem telefone', async () => {
+    const warnSpy = spyOn(logger, 'warn').mockImplementation(() => undefined);
+    const { useCase, channel } = buildHarness({ notifyError: new TypeError(`falha ${WHATSAPP_NUMBER}`) });
+
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const entries = warnSpy.mock.calls.map(([entry]) => entry);
+    warnSpy.mockRestore();
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.meta).toEqual({ errorName: 'TypeError' });
+    expect(JSON.stringify(entries)).not.toContain(WHATSAPP_NUMBER);
   });
 
   test('log do handoff nao grava o telefone completo, so o mascarado', async () => {
@@ -108,9 +131,7 @@ describe('RequestHandoffUseCase / notifyHandoff', () => {
     const infoSpy = spyOn(logger, 'info').mockImplementation(() => undefined);
     const { useCase, channel, calls } = buildHarness({ notifyError: new Error('falha do aviso') });
 
-    await useCase
-      .execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION })
-      .catch(() => undefined);
+    await useCase.execute({ whatsappNumber: WHATSAPP_NUMBER, channel, reason: HANDOFF_REASON.FLOW_ACTION });
 
     const handoffEntries = infoSpy.mock.calls.filter(([entry]) => entry.message === 'conversation handed off');
     infoSpy.mockRestore();
